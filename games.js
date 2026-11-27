@@ -19,6 +19,8 @@ window.POM_CATALOG = [
     blurb: "Run a stockroom: choose when and how much to order, balancing holding, ordering, and stockout costs." },
   { key: "queues", prefix: "QUEUE",       chapter: "Mod. D", topic: "Waiting Line Analysis",        title: "Staff the Checkout",            week: 4, status: "live",
     blurb: "Choose the number of servers and trade off the cost of waiting against the cost of service." },
+  { key: "queuesim", prefix: "NEON", chapter: "Mod. D", topic: "Waiting Lines · Simulation", title: "Neon City Toll Plaza", week: 4, status: "live",
+    blurb: "Animated simulation of single vs. multiple booths, shared vs. separate lines, and rush hour. Predict the wait, then watch the cars flow." },
   { key: "lp", prefix: "MIX",           chapter: "Mod. B", topic: "Linear Programming",           title: "Product Mix Puzzle",            week: 5, status: "live",
     blurb: "Pick a product mix under resource limits, then compare your plan with the LP optimum." }
 ];
