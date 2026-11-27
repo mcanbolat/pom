@@ -3,25 +3,94 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Order Up! — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
-<style>.big{font-size:22px;font-weight:700;width:140px;text-align:center} .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px} .quick button{padding:5px 10px;font-size:13px}</style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
+<style>
+  :root{--sky:#4d8df7;--sky2:#2f6fd6;--sun:#ffc93c;--coral:#ff6b6b;--mint:#2ec4b6;--grape:#a97bf0;--navy:#2b3a55;--cream:#fff8ea}
+  body{background:linear-gradient(180deg,#bfe7ff 0,#e8f7ff 260px,#fffaf0 700px);color:var(--navy)}
+  .topbar{background:linear-gradient(90deg,#2f6fd6,#4d8df7 60%,#2ec4b6);border-bottom:4px solid var(--sun)}
+  h1,h2,.card h2{font-family:Fredoka,Inter,sans-serif;font-weight:700;color:var(--navy)}
+  .card{border:0;border-radius:18px;box-shadow:0 6px 0 #d6e6f5,0 10px 24px rgba(47,111,214,.10)}
+  .card h3{color:#5a6b85;font-family:Fredoka,Inter,sans-serif;font-weight:600;letter-spacing:.4px}
+  button{background:var(--sky2);border-radius:12px;box-shadow:0 3px 0 #1d4f9e;transition:transform .08s}
+  button:hover{background:#2563c4} button:active{transform:translateY(2px);box-shadow:0 1px 0 #1d4f9e}
+  button.gold{background:var(--sun);color:var(--navy);box-shadow:0 3px 0 #d79e12} button.gold:hover{background:#ffd45e}
+  button.ghost{background:#fff;color:var(--navy);border:2px solid #d6e6f5;box-shadow:none}
+  .goal{border-left-color:var(--sun);background:#fff4d1;color:var(--navy)}
+  .qbox{border:2px dashed #cfe0f5;border-radius:14px;background:#fbfdff}.qbox.good{border:2px solid #38c172;background:#ebfaef}
+  .kpi{border:0;background:#f2f8ff;border-radius:12px}.kpi .v{font-family:Fredoka,Inter,sans-serif;color:var(--navy)}
+  .demo{border-radius:12px}
+  /* banner */
+  .banner{position:relative;border-radius:20px;overflow:hidden;margin-bottom:16px;box-shadow:0 6px 0 #d6e6f5}
+  .banner svg{display:block;width:100%;height:auto}
+  .banner .tt{position:absolute;left:4%;top:12%;max-width:60%}
+  .banner .tt h1{margin:0;font-size:clamp(26px,5.4vw,46px);line-height:1;color:#fff;text-shadow:0 3px 0 #2f6fd6,0 6px 14px rgba(0,0,0,.18)}
+  .banner .tt div{margin-top:6px;display:inline-block;background:#fff;color:var(--navy);border-radius:999px;padding:3px 12px;font:600 clamp(11px,2.2vw,14px) Inter,sans-serif}
+  /* facts */
+  .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .fact{border-radius:14px;padding:10px 12px;color:var(--navy);display:flex;gap:10px;align-items:center}
+  .fact .e{font-size:26px} .fact b{font-family:Fredoka,Inter,sans-serif;font-size:19px;display:block;line-height:1.1} .fact span{font-size:12px}
+  .sketches{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin:10px 0 6px}
+  .sketch{background:#fbfdff;border:2px solid #e3eefb;border-radius:14px;padding:8px}
+  .sketch svg{width:100%;height:auto;display:block} .sketch .cap{font-size:12px;color:#5a6b85;text-align:center}
+  @media (max-width:700px){.sketches{grid-template-columns:1fr}}
+  /* week */
+  .play{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start}
+  @media (max-width:900px){.play{display:flex;flex-direction:column;gap:0}.play>div{display:contents}.play .card{width:100%}
+    #cScene{order:1}#panel{order:2}#cGauge{order:3}#cMeters{order:4}#cHist{order:5}}
+  .banner.mini svg{height:150px} @media (max-width:600px){.banner.mini svg{height:96px}.banner.mini .tt div{display:none}}
+  .stage{border-radius:16px;overflow:hidden;border:3px solid #fff;box-shadow:0 0 0 2px #d6e6f5}
+  canvas#scene{width:100%;display:block;aspect-ratio:640/480;background:#d8f3ff}
+  .ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:#5a6b85}
+  .ctrls button{padding:5px 11px;font-size:13px;box-shadow:none;background:#fff;color:var(--navy);border:2px solid #d6e6f5}
+  .ctrls button.sel{background:var(--sun);border-color:var(--sun)}
+  .wk{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .wk h2{margin:0;font-size:24px}
+  .dots{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 10px}.dots i{width:10px;height:10px;border-radius:50%;background:#e3eefb}
+  .dots i.d{background:var(--mint)}.dots i.l{background:var(--coral)}.dots i.n{background:var(--sun);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--sun)}
+  .big{font-size:26px;font-weight:700;width:130px;text-align:center;font-family:Fredoka,Inter,sans-serif;border:3px solid #cfe0f5;border-radius:14px}
+  .orderrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .orderrow #bW{font-size:17px;padding:12px 18px}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.quick button{padding:5px 12px;font-size:13px}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .stat div{background:#f2f8ff;border-radius:12px;padding:8px;text-align:center}
+  .stat b{display:block;font:700 22px Fredoka,Inter,sans-serif}.stat span{font-size:11px;color:#5a6b85;text-transform:uppercase;letter-spacing:.5px}
+  .bubble{background:#fff4d1;border-radius:14px;padding:10px 12px;font-size:13px;margin-top:12px;position:relative}
+  .bubble.bad{background:#ffe8e5}
+  .gauge svg{width:100%;height:auto;display:block}
+  .chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+  .chip.lo{background:#ffe1dc;color:#a52a1a}.chip.hi{background:#dcf6e4;color:#1d6b3a}
+  .meters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+  .meter{text-align:center}
+  .tube{height:130px;border-radius:14px;background:#f2f8ff;position:relative;overflow:hidden;border:2px solid #e3eefb}
+  .tube .fill{position:absolute;left:0;right:0;bottom:0;border-radius:10px 10px 0 0;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+  .tube .val{position:absolute;left:50%;transform:translateX(-50%);top:6px;background:rgba(255,255,255,.92);border-radius:999px;padding:0 8px;white-space:nowrap;font:700 16px Fredoka,Inter,sans-serif;color:var(--navy)}
+  .meter .nm{font-size:12px;font-weight:600;margin-top:4px}
+  .total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:2px dashed #e3eefb}
+  .total b{font:700 26px Fredoka,Inter,sans-serif}
+  .cmp .row{display:grid;grid-template-columns:200px 1fr 90px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+  .cmp .bar{height:20px;border-radius:10px}
+  @media (max-width:560px){.cmp .row{grid-template-columns:1fr 80px}.cmp .row .bw{grid-column:1/3;order:3}}
+</style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, D, st, rows, chart, t0;
+let X, D, st, rows, chart, t0, scene;
 const M = (v, d) => POM.money(v, d || 0);
+const SPEEDS = { "1": 1, "2": 2.2, "0": Infinity };
+let speedKey = (() => { try { return localStorage.getItem("inv_speed") || "1"; } catch (e) { return "1"; } })();
 
 POMGame.start({
   game: "inventory", chapter: "Ch. 12", topic: "Inventory Management", icon: "📦", title: "Order Up! (EOQ & ROP)",
@@ -30,8 +99,13 @@ POMGame.start({
   bots: () => ["EOQueen", "ReorderRita", "SafetySam", "JustInTim"].map((n, i) => ({ nickname: n, summary: { score: 2100 + i * 350, lost: i * 30 } })),
   board: { label: "Total cost", lowerBetter: true, fmt: (v) => M(v), cols: [["Lost sales", (s) => s.lost + " units"]] },
   run(ctx) { X = ctx; D = INV.demand(ctx.P); rows = ctx.ev("week"); st = rebuild(); route(); },
-  results: (s) => UI.kpis([["Your total cost", M(s.score)], ["EOQ + ROP, no safety stock", M(s.b_eoq)], ["EOQ + ROP with safety stock", M(s.b_ss)], [`Best (Q, R) in hindsight`, M(s.b_best)], ["Orders placed", s.orders], ["Lost sales", s.lost + " units"]]) +
-    `<div class="goal small">EOQ balances ordering cost against holding cost. The reorder point (demand during the lead time) tells you <b>when</b> to order. Because demand varies, ordering at exactly d × L runs out about half the time before the order arrives. Safety stock (z·σ·√L = ${INV.safety(X.P).toFixed(0)} units at about 95% service) protects against that. Here a lost sale costs ${M(X.P.stockout)}, compared with ${M(X.P.h, 2)} a week to hold a unit, so it pays to carry some extra.</div>`
+  results: (s) => {
+    const list = [["😀 Your total cost", s.score, "#4d8df7"], ["📐 EOQ + ROP, no safety stock", s.b_eoq, "#a97bf0"], ["🛡️ EOQ + ROP with safety stock", s.b_ss, "#2ec4b6"], ["🔮 Best (Q, R) in hindsight", s.b_best, "#ffc93c"]];
+    const mx = Math.max(...list.map((l) => l[1] || 0)) || 1;
+    return UI.kpis([["Your total cost", M(s.score)], ["Orders placed", s.orders], ["Lost sales", s.lost + " units"], ["Average on hand", (s.avg_on_hand ?? "–") + " units"]]) +
+      `<div class="cmp">${list.map(([k, v, c]) => `<div class="row"><div>${k}</div><div class="bw"><div class="bar" style="width:${Math.max(2, v / mx * 100)}%;background:${c}"></div></div><b style="text-align:right">${M(v)}</b></div>`).join("")}</div>` +
+      `<div class="goal small" style="margin-top:12px">EOQ balances ordering cost against holding cost. The reorder point (demand during the lead time) tells you <b>when</b> to order. Because demand varies, ordering at exactly d × L runs out about half the time before the order arrives. Safety stock (z·σ·√L = ${INV.safety(X.P).toFixed(0)} units at about 95% service) protects against that. Here a lost sale costs ${M(X.P.stockout)}, compared with ${M(X.P.h, 2)} a week to hold a unit, so it pays to carry some extra.</div>`;
+  }
 });
 
 function rebuild() { let s = INV.init(X.P); rows.forEach((r) => { s = INV.step(X.P, s, r.order, r.week, r.demand).state; }); return s; }
@@ -40,56 +114,196 @@ function route() {
   if (rows.length >= X.P.weeks) return reflect();
   week();
 }
+function stopScene() { if (scene) { scene.destroy(); scene = null; } }
+
+// ---------- illustrations ----------
+function banner(sub, mini) {
+  const hood = (x, y, s, c) => `<g transform="translate(${x},${y}) scale(${s})"><path d="M-16,0 L-16,-22 L-25,-12 L-25,-25 Q-21,-33 -10,-34 L10,-34 Q21,-33 25,-25 L25,-12 L16,-22 L16,0 Z" fill="${c}" stroke="rgba(0,0,0,.2)"/><path d="M-10,-34 A10,10 0 0 1 10,-34" fill="${c}" stroke="rgba(0,0,0,.2)"/><rect x="-8" y="-13" width="16" height="6" rx="2" fill="rgba(255,255,255,.35)"/></g>`;
+  const stripes = Array.from({ length: 12 }, (_, i) => `<path d="M${560 + i * 30},150 l30,0 l0,26 q-15,12 -30,0 z" fill="${i % 2 ? "#fff" : "#ff6b6b"}"/>`).join("");
+  return `<div class="banner${mini ? " mini" : ""}"><svg viewBox="0 0 1000 300" preserveAspectRatio="${mini ? "xMaxYMax" : "xMidYMid"} slice" aria-hidden="true">
+    <defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6cc6ff"/><stop offset="1" stop-color="#d6f2ff"/></linearGradient></defs>
+    <rect width="1000" height="300" fill="url(#bsky)"/>
+    <g class="sunrot"><circle cx="500" cy="64" r="34" fill="#ffd23f"/></g>
+    <g fill="#fff" opacity=".95"><ellipse cx="160" cy="210" rx="0" ry="0"/><circle cx="330" cy="60" r="20"/><circle cx="355" cy="50" r="26"/><circle cx="385" cy="62" r="18"/><circle cx="700" cy="40" r="14"/><circle cx="720" cy="32" r="19"/><circle cx="742" cy="42" r="13"/></g>
+    <ellipse cx="200" cy="320" rx="420" ry="90" fill="#8fd694"/><ellipse cx="840" cy="330" rx="380" ry="90" fill="#6cc97a"/>
+    <rect x="555" y="110" width="370" height="190" fill="#fff6e0"/><rect x="555" y="96" width="370" height="30" rx="6" fill="#4d8df7"/>
+    <text x="740" y="118" text-anchor="middle" font-family="Fredoka,Inter,sans-serif" font-weight="700" font-size="20" fill="#fff">CAMPUS STORE</text>
+    ${stripes}
+    <rect x="580" y="196" width="200" height="104" rx="8" fill="#cdeeff" stroke="#fff" stroke-width="6"/>
+    <rect x="590" y="262" width="180" height="6" fill="#e0a878"/>${["#ff6b6b", "#ffc93c", "#2ec4b6", "#4d8df7", "#a97bf0", "#ff9f43"].map((c, i) => hood(612 + i * 29, 260, .62, c)).join("")}
+    <rect x="808" y="200" width="80" height="100" rx="6" fill="#ff9f43"/><rect x="818" y="210" width="60" height="60" rx="4" fill="#cdeeff"/>
+    <g transform="translate(940,250)"><rect x="-3" y="0" width="6" height="50" fill="#8a5a3b"/><circle cx="0" cy="-6" r="28" fill="#3fae5a"/><circle cx="-14" cy="6" r="16" fill="#38c172"/><circle cx="16" cy="4" r="16" fill="#38c172"/><circle cx="-8" cy="-14" r="4" fill="#ffb3c7"/><circle cx="10" cy="-2" r="4" fill="#ffb3c7"/></g>
+    <g transform="translate(470,278)"><rect x="-62" y="-44" width="84" height="40" rx="6" fill="#fff" stroke="#2b3a55" stroke-width="3"/><rect x="22" y="-32" width="30" height="28" rx="6" fill="#ffc93c" stroke="#2b3a55" stroke-width="3"/><rect x="30" y="-27" width="14" height="10" rx="2" fill="#cdeeff"/><rect x="-62" y="-20" width="84" height="6" fill="#ff6b6b"/><circle cx="-40" cy="0" r="9" fill="#2b3a55"/><circle cx="34" cy="0" r="9" fill="#2b3a55"/></g>
+    ${[["#ff8a5c", 860], ["#a97bf0", 895]].map(([c, x]) => `<g transform="translate(${x},296)"><rect x="-9" y="-44" width="18" height="26" rx="6" fill="${c}"/><circle cy="-52" r="9" fill="#f6d1b1"/><path d="M-9,-54 A9,9 0 0 1 9,-54" fill="#3b2a20"/><path d="M-4,-48 q4,3 8,0" stroke="#2b3a55" stroke-width="1.5" fill="none"/><path d="M-4,-18 l-2,18 M4,-18 l2,18" stroke="#2b3a55" stroke-width="4" stroke-linecap="round"/></g>`).join("")}
+  </svg><div class="tt"><h1>Order Up!</h1><div>${sub || "Campus Store · Hoodie stockroom · Spring rush"}</div></div></div>`;
+}
+function eoqSketch(P, reveal) {
+  const a = INV.annual(P), Q = INV.eoq(P), qmax = Q * 3, tot = (q) => a.D * P.S / q + q * a.H / 2, ymax = tot(Q) * 2.1;
+  const X0 = 46, Y0 = 200, Wd = 330, Hd = 170, sx = (q) => X0 + q / qmax * Wd, sy = (v) => Y0 - Math.min(v, ymax) / ymax * Hd;
+  const line = (f, from) => Array.from({ length: 80 }, (_, i) => { const q = from + (qmax - from) * i / 79; return `${sx(q).toFixed(1)},${sy(f(q)).toFixed(1)}`; }).join(" ");
+  return `<svg viewBox="0 0 400 236" role="img" aria-label="EOQ cost curves">
+    <line x1="${X0}" y1="${Y0}" x2="${X0 + Wd}" y2="${Y0}" stroke="#2b3a55" stroke-width="2"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="${Y0 - Hd - 8}" stroke="#2b3a55" stroke-width="2"/>
+    <polyline points="${line((q) => q * a.H / 2, 1)}" fill="none" stroke="#4d8df7" stroke-width="3"/>
+    <polyline points="${line((q) => a.D * P.S / q, qmax * .1)}" fill="none" stroke="#a97bf0" stroke-width="3"/>
+    <polyline points="${line(tot, qmax * .12)}" fill="none" stroke="#ff6b6b" stroke-width="4"/>
+    <line x1="${sx(Q)}" y1="${Y0}" x2="${sx(Q)}" y2="${sy(tot(Q)) - 6}" stroke="#2b3a55" stroke-dasharray="4 4" stroke-width="2"/>
+    <circle cx="${sx(Q)}" cy="${sy(tot(Q))}" r="6" fill="#ffc93c" stroke="#2b3a55" stroke-width="2"/>
+    <text x="${sx(Q)}" y="${Y0 + 18}" text-anchor="middle" font-weight="800" font-size="13" fill="#2b3a55">${reveal ? "EOQ ≈ " + Q.toFixed(0) : "EOQ = ?"}</text>
+    <text x="${X0 + Wd}" y="${Y0 + 18}" text-anchor="end" font-size="11" fill="#5a6b85">order size Q →</text>
+    <text x="${X0 - 8}" y="${Y0 - Hd}" text-anchor="end" font-size="11" fill="#5a6b85" transform="rotate(-90 ${X0 - 30} ${Y0 - Hd / 2})">$ per year</text>
+    <text x="${sx(qmax * .93)}" y="${sy(tot(qmax * .93)) - 8}" text-anchor="end" font-size="12" font-weight="700" fill="#e0523f">Total</text>
+    <text x="${sx(qmax * .93)}" y="${sy(qmax * .93 * a.H / 2) + 16}" text-anchor="end" font-size="12" font-weight="700" fill="#2f6fd6">Holding  Q/2 × H</text>
+    <text x="${sx(qmax * .96)}" y="${sy(a.D * P.S / (qmax * .96)) - 8}" text-anchor="end" font-size="12" font-weight="700" fill="#7b4fd0">Ordering  D/Q × S</text>
+  </svg>`;
+}
+function ropSketch(P, reveal) {
+  const X0 = 30, Y0 = 186, top = 40, rop = 112, seg = 110;
+  let pts = `${X0},${top}`; for (let i = 0; i < 3; i++) { const x = X0 + i * seg; pts += ` ${x + seg},${Y0 - 14} ${x + seg},${top}`; }
+  const ordX = X0 + (top - rop) / (top - (Y0 - 14)) * seg;
+  return `<svg viewBox="0 0 380 236" role="img" aria-label="Reorder point sketch">
+    <line x1="${X0}" y1="${Y0}" x2="${X0 + 340}" y2="${Y0}" stroke="#2b3a55" stroke-width="2"/><line x1="${X0}" y1="${Y0}" x2="${X0}" y2="24" stroke="#2b3a55" stroke-width="2"/>
+    <polyline points="${pts}" fill="none" stroke="#2ec4b6" stroke-width="4" stroke-linejoin="round"/>
+    <line x1="${X0}" y1="${rop}" x2="${X0 + 340}" y2="${rop}" stroke="#ff6b6b" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <text x="${X0 + 336}" y="${rop - 6}" text-anchor="end" font-size="12" font-weight="800" fill="#e0523f">${reveal ? "ROP = " + INV.rop(P) : "ROP = d × L = ?"}</text>
+    ${[0, 1, 2].map((i) => { const x = ordX + i * seg; return `<circle cx="${x}" cy="${rop}" r="6" fill="#ffc93c" stroke="#2b3a55" stroke-width="2"/>
+      <path d="M${x},${Y0 + 10} L${X0 + (i + 1) * seg},${Y0 + 10}" stroke="#4d8df7" stroke-width="2.5" marker-end="url(#ah)"/>`; }).join("")}
+    <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4d8df7"/></marker></defs>
+    <text x="${ordX + 4}" y="${Y0 + 28}" font-size="11" font-weight="700" fill="#2f6fd6">lead time L = ${P.lead} wks: 🚚 on the road</text>
+    <text x="${ordX + 10}" y="${rop - 12}" font-size="11" fill="#2b3a55">order here</text>
+    <text x="${X0 + 4}" y="22" font-size="11" fill="#5a6b85">hoodies on hand</text>
+  </svg>`;
+}
+
+// ---------- 1. warm-up ----------
 function quiz() {
+  stopScene();
   const P = X.P, a = INV.annual(P), Q = INV.eoq(P);
-  X.el.innerHTML = `<div class="card"><h2>The hoodie stockroom</h2>
-    <p>Golden Eagle hoodies sell about <b>${P.mean} a week</b> (it varies; standard deviation ${P.sd}), which is <b>${a.D.toLocaleString()} a year</b>. Each order costs <b>${M(P.S)}</b> to place (shipping and paperwork), whatever its size.
-    Holding a hoodie costs <b>${M(P.h, 2)} a week</b> (${M(a.H)} a year). Orders arrive <b>${P.lead} weeks</b> after you place them. If you run out, the sale is lost, costing <b>${M(P.stockout)}</b> in lost profit and goodwill.</p>
+  const facts = [["🧥", `${P.mean} / week`, `average demand (σ = ${P.sd})`, "#ffe1dc"], ["📅", a.D.toLocaleString() + " / year", "annual demand D", "#fff1c9"], ["🧾", M(P.S), "per order placed: S", "#efe4ff"],
+    ["📦", M(P.h, 2) + " / week", `to hold one hoodie (H = ${M(a.H)}/yr)`, "#dcefff"], ["🚚", P.lead + " weeks", "lead time L", "#d7f6f1"], ["😞", M(P.stockout), "per lost sale", "#ffe1ec"]];
+  X.el.innerHTML = `${banner()}<div class="card"><h2>The hoodie stockroom</h2>
+    <p>Golden Eagle hoodies are flying off the shelf this spring. Sales vary week to week, every order costs the same to place whatever its size, holding stock costs money, and orders take ${P.lead} weeks to arrive. If the shelf is empty, the student walks out and the sale is lost.</p>
+    <div class="facts">${facts.map(([e, b, s, c]) => `<div class="fact" style="background:${c}"><div class="e">${e}</div><div><b>${b}</b><span>${s}</span></div></div>`).join("")}</div>
+    <div class="sketches"><div class="sketch" id="sk1">${eoqSketch(P, false)}<div class="cap">Bigger orders: fewer orders (purple ↓) but more stock to hold (blue ↑). EOQ sits at the bottom of the total.</div></div>
+      <div class="sketch" id="sk2">${ropSketch(P, false)}<div class="cap">Order when inventory reaches the ROP, so the truck arrives just as the shelf empties.</div></div></div>
     <p class="small"><span class="formula">EOQ = √(2DS ÷ H)</span> <span class="formula">ROP = d × L</span> <span class="formula">Orders per year = D ÷ Q</span></p>
     <div id="qq"></div><div id="after"></div></div>`;
   UI.quiz(document.getElementById("qq"), [{ key: "eoq", label: "EOQ (units, 1 decimal)", truth: Q, dec: 1, tol: 0.003 },
     { key: "rop", label: "Reorder point, no safety stock (units)", truth: INV.rop(P), dec: 0, tol: 0 },
     { key: "n", label: "Orders per year at the EOQ (1 decimal)", truth: a.D / Q, dec: 1, tol: 0.01 }], async (s) => {
       try { await X.log(0, "quiz", Object.fromEntries(Object.entries(s).flatMap(([k, v]) => [[k + "_tries", v.tries], [k + "_ok", v.ok], [k + "_answers", v.answers]]))); } catch (e) {}
+      document.getElementById("sk1").firstElementChild.outerHTML = eoqSketch(P, true);
+      document.getElementById("sk2").firstElementChild.outerHTML = ropSketch(P, true);
       document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">EOQ = √(2 × ${a.D} × ${P.S} ÷ ${a.H}) = <b>${Q.toFixed(1)}</b>; ROP = ${P.mean} × ${P.lead} = <b>${INV.rop(P)}</b>; about ${(a.D / Q).toFixed(1)} orders a year. Now run the stockroom for ${P.weeks} weeks. You decide every order.</div>
         <button class="gold" id="bGo" style="margin-top:10px">Open the stockroom →</button>`;
       document.getElementById("bGo").onclick = week;
     });
 }
+
+// ---------- 2. the weeks ----------
+function sums() { return ["order", "holding", "stockout"].map((k) => rows.reduce((s, r) => s + r.cost[k], 0)); }
 function week() {
-  const P = X.P, w = rows.length + 1, arriving = st.pipe.filter((o) => o.due === w).reduce((s, o) => s + o.q, 0);
-  const cost = rows.reduce((s, r) => s + r.cost.total, 0); t0 = performance.now();
-  X.el.innerHTML = `<div class="grid2"><div class="card"><h2>Week ${w} of ${P.weeks}</h2>
-    ${UI.kpis([["On hand", st.onHand], ["Arriving this week", arriving], ["On order (later)", st.pipe.filter((o) => o.due > w).reduce((s, o) => s + o.q, 0)], ["Inventory position", INV.position(st)]])}
-    <p class="small muted">Inventory position = on hand + everything on order. An order placed now arrives at the start of week ${w + P.lead}.</p>
+  if (!document.getElementById("scene")) {
+    X.el.innerHTML = `${banner("Week by week · " + X.P.weeks + " weeks · lead time " + X.P.lead + " weeks", true)}
+    <div class="play"><div>
+      <div class="card" id="cScene" style="padding:12px"><div class="stage"><canvas id="scene" aria-label="Store scene: delivery trucks on the road above, hoodie shelf and customers below"></canvas></div>
+        <div class="ctrls">Animation: <button data-sp="1">▶ Normal</button><button data-sp="2">⏩ Fast</button><button data-sp="0">Off</button><button id="bSkip" class="hidden">⏭ Skip</button></div>
+        <div class="small muted" style="margin-top:6px">🚚 Each truck is an order on its way (tag = weeks until it arrives). 🧥 Each hoodie on the shelf = 10 in stock. 🧍 Each shopper = about 10 customers.</div></div>
+      <div class="card" id="cHist"><h3>📈 Your stockroom over time</h3><div style="height:230px"><canvas id="cI"></canvas></div></div>
+    </div><div>
+      <div class="card" id="panel"></div>
+      <div class="card" id="cGauge"><h3>📍 Inventory position vs. reorder point</h3><div class="gauge" id="gauge"></div></div>
+      <div class="card" id="cMeters"><h3>💸 Cost so far</h3><div class="meters" id="meters"></div><div class="total"><span>Total</span><b id="ctot">$0</b></div></div>
+    </div></div>`;
+    scene = INVSCENE.create(document.getElementById("scene"), { lead: X.P.lead, stockout: X.P.stockout });
+    scene.setState(rows.length + 1, st.onHand, st.pipe);
+    X.el.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => { speedKey = b.dataset.sp; try { localStorage.setItem("inv_speed", speedKey); } catch (e) {} paintSpeed(); scene.setSpeed(SPEEDS[speedKey]); });
+    document.getElementById("bSkip").onclick = () => scene.skip();
+    paintSpeed(); meters(true);
+  }
+  panel();
+}
+function paintSpeed() { X.el.querySelectorAll("[data-sp]").forEach((b) => b.classList.toggle("sel", b.dataset.sp === speedKey)); }
+function panel() {
+  const P = X.P, w = rows.length + 1, arriving = st.pipe.filter((o) => o.due === w).reduce((s, o) => s + o.q, 0), later = st.pipe.filter((o) => o.due > w).reduce((s, o) => s + o.q, 0);
+  const last = rows[rows.length - 1]; t0 = performance.now();
+  document.getElementById("panel").innerHTML = `<div class="wk"><h2>Week ${w} <span class="muted" style="font-size:16px">of ${P.weeks}</span></h2><span class="small muted">🌤️ spring term</span></div>
+    <div class="dots" aria-hidden="true">${Array.from({ length: P.weeks }, (_, i) => `<i class="${i < rows.length ? (rows[i].lost ? "l" : "d") : i === rows.length ? "n" : ""}"></i>`).join("")}</div>
+    <div class="stat"><div><b>${st.onHand}</b><span>🧥 On hand</span></div><div><b>${arriving}</b><span>🚚 Arriving now</span></div><div><b>${later}</b><span>🛣️ Later</span></div></div>
+    <p class="small muted" style="margin:0 0 4px">An order placed now arrives at the start of week ${w + P.lead}.</p>
     <label for="q">How many hoodies do you order this week? (0 = no order)</label>
-    <div style="display:flex;gap:10px;align-items:center"><input id="q" class="big" inputmode="numeric" value="0"><button id="bW">Run week ${w}</button></div>
+    <div class="orderrow"><input id="q" class="big" inputmode="numeric" value="0" autocomplete="off"><button id="bW">Run week ${w} ▶</button></div>
     <div class="quick">${[0, 100, 150, 200, 300].map((v) => `<button class="ghost" data-q="${v}">${v}</button>`).join("")}</div>
     <div class="err" id="eW"></div>
-    ${rows.length ? `<div class="goal small" style="margin-top:12px">Last week: demand ${rows[rows.length - 1].demand}, sold ${rows[rows.length - 1].sales}${rows[rows.length - 1].lost ? `, <b style="color:var(--bad)">lost ${rows[rows.length - 1].lost} sales</b>` : ""}. Cost: ${M(rows[rows.length - 1].cost.total, 2)}.</div>` : ""}</div>
-    <div class="card"><h3>Cost so far: ${M(cost, 2)}</h3>
-    ${UI.table(["Ordering", "Holding", "Lost sales"], [[M(rows.reduce((s, r) => s + r.cost.order, 0)), M(rows.reduce((s, r) => s + r.cost.holding, 0), 2), M(rows.reduce((s, r) => s + r.cost.stockout, 0))]])}
-    <div style="height:240px;margin-top:10px"><canvas id="cI"></canvas></div></div></div>`;
-  if (chart) chart.destroy();
-  chart = new Chart(document.getElementById("cI"), { type: "bar", data: { labels: rows.map((r) => "W" + r.week), datasets: [
-    { type: "line", label: "On hand (end of week)", data: rows.map((r) => r.on_hand), borderColor: "#00533e" },
-    { label: "Demand", data: rows.map((r) => r.demand), backgroundColor: "#d08a0066" },
-    { label: "Lost sales", data: rows.map((r) => r.lost), backgroundColor: "#b23a2b" }] },
-    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } } } });
+    ${last ? `<div class="bubble ${last.lost ? "bad" : ""}">Last week: ${last.arrived ? `🚚 ${last.arrived} arrived, ` : ""}${last.demand} shoppers wanted a hoodie, ${last.sales} bought one${last.lost ? `, <b style="color:#a52a1a">😞 ${last.lost} left empty-handed</b>` : " 🎉"}. Cost: ${M(last.cost.total, 2)}.</div>` : `<div class="bubble">You start with <b>${st.onHand}</b> hoodies on the shelf and nothing on order. 🌷 Doors open!</div>`}`;
   const inp = document.getElementById("q"); inp.select();
-  X.el.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { inp.value = b.dataset.q; });
-  const go = async () => {
-    const q = Math.round(+inp.value.replace(/,/g, "")); if (!isFinite(q) || q < 0 || q > 2000) { document.getElementById("eW").textContent = "Enter 0–2,000."; return; }
-    const posBefore = INV.position(st), onHandBefore = st.onHand + arriving;
-    const r = INV.step(P, st, q, w, D[w - 1]), row = { ...r.row, position_before: posBefore, on_hand_start: onHandBefore, ms: Math.round(performance.now() - t0) };
-    document.getElementById("bW").disabled = true;
-    try { await X.log(w, "week", row); rows.push(row); st = r.state; route(); }
-    catch (e) { document.getElementById("eW").textContent = e.message; document.getElementById("bW").disabled = false; }
-  };
+  X.el.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => { inp.value = b.dataset.q; gauge(); });
+  inp.addEventListener("input", gauge);
   document.getElementById("bW").onclick = go; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  gauge(); meters(); history();
 }
+function gauge() {
+  const P = X.P, oh = st.onHand, oo = INV.position(st) - oh, add = Math.max(0, Math.round(+(document.getElementById("q") || {}).value || 0)) || 0, R = INV.rop(P), pos = oh + oo;
+  const mx = Math.max(500, (pos + add) * 1.08, R * 1.6), sx = (v) => 10 + v / mx * 560, lo = pos <= R;
+  document.getElementById("gauge").innerHTML = `<svg viewBox="0 0 580 120" role="img" aria-label="Inventory position ${pos}, reorder point ${R}">
+    <defs><pattern id="stp" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#ffb347"/><rect width="5" height="10" fill="#ffc97a"/></pattern></defs>
+    <rect x="10" y="34" width="560" height="34" rx="17" fill="#eef5ff"/>
+    ${add ? `<rect x="${sx(pos)}" y="34" width="${sx(pos + add) - sx(pos)}" height="34" fill="#fff4d1" stroke="#ffc93c" stroke-width="2" stroke-dasharray="5 4"/>` : ""}
+    <rect x="10" y="34" width="${Math.max(0, sx(oh) - 10)}" height="34" rx="${oo || add ? 0 : 17}" fill="#4d8df7"/>
+    ${oo ? `<rect x="${sx(oh)}" y="34" width="${sx(pos) - sx(oh)}" height="34" fill="url(#stp)"/>` : ""}
+    <line x1="${sx(R)}" x2="${sx(R)}" y1="22" y2="80" stroke="#e0523f" stroke-width="3"/>
+    <text x="${sx(R)}" y="16" text-anchor="middle" font-size="17" font-weight="800" fill="#c0392b">ROP ${R}</text>
+    <path d="M${sx(pos)},86 l-7,10 l14,0 z" fill="#2b3a55"/>
+    <text x="${Math.min(520, Math.max(60, sx(pos)))}" y="114" text-anchor="middle" font-size="17" font-weight="800" fill="#2b3a55">position ${pos}${add ? ` → ${pos + add} with this order` : ""}</text>
+  </svg>
+  <div class="small" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span><b style="color:#2f6fd6">■</b> on hand ${oh}</span><span><b style="color:#ff9f43">▨</b> on order ${oo}</span>
+    <span class="chip ${lo ? "lo" : "hi"}">${lo ? "⚠ At or below the ROP" : "✓ Above the ROP"}</span></div>
+  <div class="small muted" style="margin-top:4px">Inventory position = on hand + everything on order.</div>`;
+}
+function meters(init) {
+  const [o, h, s] = sums(), mx = Math.max(300, o, h, s) * 1.15;
+  const m = [["🧾", "Ordering", o, "#a97bf0", 0], ["📦", "Holding", h, "#4d8df7", 2], ["😞", "Lost sales", s, "#ff6b6b", 0]];
+  const el = document.getElementById("meters"); if (!el) return;
+  if (init || !el.children.length) el.innerHTML = m.map(([e, n, v, c], i) => `<div class="meter"><div class="tube"><div class="fill" id="mf${i}" style="height:0;background:${c}"></div><div class="val" id="mv${i}"></div></div><div class="nm">${e} ${n}</div></div>`).join("");
+  m.forEach(([, , v, , d], i) => { document.getElementById("mf" + i).style.height = (v / mx * 100) + "%"; document.getElementById("mv" + i).textContent = M(v, d); });
+  document.getElementById("ctot").textContent = M(o + h + s, 2);
+}
+function history() {
+  const el = document.getElementById("cI"); if (!el) return;
+  const R = INV.rop(X.P), labels = rows.map((r) => "W" + r.week);
+  const data = { labels, datasets: [
+    { type: "line", label: "On hand (end of week)", data: rows.map((r) => r.on_hand), borderColor: "#4d8df7", backgroundColor: "#4d8df733", fill: true, tension: .15, pointRadius: 2 },
+    { type: "line", label: "Inventory position", data: rows.map((r) => r.position), borderColor: "#ff9f43", borderDash: [5, 4], pointRadius: 0 },
+    { type: "line", label: "ROP", data: rows.map(() => R), borderColor: "#e0523f", borderWidth: 1.5, pointRadius: 0 },
+    { type: "bar", label: "Lost sales", data: rows.map((r) => r.lost), backgroundColor: "#ff6b6b" }] };
+  if (chart && chart.canvas === el) { chart.data = data; chart.update(); return; }
+  if (chart) chart.destroy();
+  chart = new Chart(el, { data, options: { maintainAspectRatio: false, animation: { duration: 400 }, plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } }, scales: { y: { beginAtZero: true } } } });
+}
+async function go() {
+  const P = X.P, w = rows.length + 1, inp = document.getElementById("q"), bW = document.getElementById("bW");
+  if (bW.disabled) return;
+  const q = Math.round(+inp.value.replace(/,/g, "")); if (!isFinite(q) || q < 0 || q > 2000) { document.getElementById("eW").textContent = "Enter 0–2,000."; return; }
+  const arriving = st.pipe.filter((o) => o.due === w).reduce((s, o) => s + o.q, 0), before = st;
+  const posBefore = INV.position(st), onHandBefore = st.onHand + arriving;
+  const r = INV.step(P, st, q, w, D[w - 1]), row = { ...r.row, position_before: posBefore, on_hand_start: onHandBefore, ms: Math.round(performance.now() - t0), anim: speedKey === "0" ? "off" : speedKey === "2" ? "fast" : "normal" };
+  bW.disabled = true;
+  try { await X.log(w, "week", row); rows.push(row); st = r.state; }
+  catch (e) { document.getElementById("eW").textContent = e.message; bW.disabled = false; return; }
+  const skip = document.getElementById("bSkip"), sp = SPEEDS[speedKey];
+  const p = scene ? scene.play({ week: w, arrived: row.arrived, order: q, demand: row.demand, sales: row.sales, lost: row.lost, onHand0: before.onHand, onHand: row.on_hand, pipeBefore: before.pipe, speed: sp }) : Promise.resolve();
+  if (sp !== Infinity) { skip.classList.remove("hidden"); p.then(() => skip.classList.add("hidden")); }
+  if (rows.length >= P.weeks) { meters(); history(); bW.textContent = "Season over! 🎉"; await p; await new Promise((res) => setTimeout(res, 300)); return route(); }
+  panel();
+}
+
+// ---------- 3. finish ----------
 function reflect() {
-  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
+  stopScene(); if (chart) { chart.destroy(); chart = null; }
+  const [o, h, s] = sums(), lost = rows.reduce((t, r) => t + r.lost, 0), nOrd = rows.filter((r) => r.order > 0).length;
+  X.el.innerHTML = `${banner("Season complete! 🎓", true)}<div class="card" style="max-width:720px;margin:0 auto 16px">
+    <h2>That's a wrap on the spring rush</h2>
+    <div class="stat"><div><b>${nOrd}</b><span>🚚 Orders</span></div><div><b>${M(o + h + s)}</b><span>💸 Total cost</span></div><div><b>${lost}</b><span>😞 Lost sales</span></div></div>
+    <h3 style="margin-top:14px">Before you see the results</h3>
     <p>What rule did you use to decide when to order and how much?</p><textarea id="refl" rows="4" maxlength="1500"></textarea>
     <button id="bFin" class="full" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div>`;
   document.getElementById("bFin").onclick = async () => {

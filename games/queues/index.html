@@ -3,107 +3,224 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staff the Checkout — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
-<style>
-  .people{font-size:22px;letter-spacing:2px;min-height:34px;word-break:break-all}
-  .srv{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.srv button{min-width:44px}.srv button.sel{outline:3px solid var(--gold)}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
+<link rel="stylesheet" href="theme.css?v=15">
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, rows, t0;
+let X, rows, t0, raf = null, speed = 1, charts = [];
 const M = (v, d) => v == null ? "∞" : POM.money(v, d == null ? 2 : d), mins = (h) => h == null ? "∞" : (h * 60).toFixed(1) + " min";
 const hourLabel = (k) => { const h = X.P.start_hour + k; return `${((h + 11) % 12) + 1}:00 ${h < 12 ? "am" : "pm"}`; };
+const clockAt = (k, m) => { const h = X.P.start_hour + k + Math.floor(m / 60), mm = Math.floor(m % 60); return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+const $ = (id) => document.getElementById(id);
+const SIM_PER_SEC = 4; // simulated minutes per real second at 1× (one hour ≈ 15 s)
 
 POMGame.start({
-  game: "queues", chapter: "Mod. D", topic: "Waiting Line Analysis", icon: "🛒", title: "Staff the Checkout",
-  tagline: "Decide how many cashiers to schedule each hour at the campus bookstore. Every cashier costs money, and so does every minute a customer spends waiting in line.",
+  game: "queues", chapter: "Mod. D", topic: "Waiting Line Analysis", icon: "🍦", title: "Staff the Checkout",
+  tagline: "It's the Scoop Street Summer Fest on campus! Decide how many ice-cream & lemonade counters to open each hour. Every open counter costs wages, and every minute a customer spends in line costs goodwill.",
   defaults: QUEUE.DEFAULTS,
   bots: () => ["LittlesLaw", "QueueQueen", "ErlangEd", "PoissonPat"].map((n, i) => ({ nickname: n, summary: { score: 525 + i * 30, avg_rho: .6 + i * .03 } })),
   board: { label: "Total cost for the day", lowerBetter: true, fmt: (v) => M(v), cols: [["Avg utilization", (s) => Math.round(s.avg_rho * 100) + "%"]] },
   run(ctx) { X = ctx; rows = ctx.ev("hour"); route(); },
-  results: (s) => UI.kpis([["Your total cost", M(s.score)], ["Lowest possible", M(s.best)], ["Hours staffed optimally", `${s.optimal_hours} / ${s.hours}`], ["Your average utilization", Math.round(s.avg_rho * 100) + "%"], ["Average wait in line", mins(s.avg_wq)]]) +
-    `<div class="goal small">The best staffing balances the <b>cost of service</b> (cashier wages) against the <b>cost of waiting</b> (customers' time in line). Running cashiers near 100% busy looks efficient, but the line grows very fast as utilization approaches 100%. Notice that the best utilization was <b>not</b> the same every hour. With more customers and more cashiers, you can run busier without long lines, because several cashiers serving one line pool their capacity.</div>`
+  results: (s) => `<div class="fest sm" style="margin-bottom:14px">${bunt()}<div class="fsun"></div><div class="fh">That's a wrap! 🎉</div><div class="fs">The festival is over. Here's how your counters did.</div></div>` +
+    UI.kpis([["Your total cost", M(s.score)], ["Lowest possible", M(s.best)], ["Hours staffed optimally", `${s.optimal_hours} / ${s.hours}`], ["Your average utilization", Math.round(s.avg_rho * 100) + "%"], ["Average wait in line", mins(s.avg_wq)]]) +
+    `<div class="goal small">The best staffing balances the <b>cost of service</b> (counter wages) against the <b>cost of waiting</b> (customers' time in line). Running counters near 100% busy looks efficient, but the line grows very fast as utilization approaches 100%. Notice that the best utilization was <b>not</b> the same every hour. With more customers and more counters, you can run busier without long lines, because several counters serving one line pool their capacity.</div>`
 });
 
+function stopAnim() { if (raf) cancelAnimationFrame(raf); raf = null; charts.forEach((c) => c.destroy()); charts = []; }
+const bunt = () => `<div class="bunt">${"<i></i>".repeat(18)}</div>`;
+function banner(small, side) {
+  return `<div class="fest ${small ? "sm" : ""}">${bunt()}<div class="fsun"></div><div class="fk">Module D · Waiting lines</div>
+    <div class="fh">Scoop Street Summer Fest</div><div class="fs">Staff the checkout counters</div><div class="fside">${side || "🍦🍋🎡"}</div></div>`;
+}
+
 function route() {
+  stopAnim();
   if (X.P.quiz && !X.ev("quiz").length) return quiz();
   if (rows.length >= X.P.rates.length) return reflect();
   hour();
 }
+
+// ---------- warm-up: one counter (M/M/1) ----------
 function quiz() {
   const P = X.P, l = P.rates[0], q = QUEUE.mms(l, P.mu, 1);
-  X.el.innerHTML = `<div class="card"><h2>The bookstore checkout</h2>
-    <p>Customers arrive at random (Poisson) and each cashier serves on average <b>μ = ${P.mu} customers an hour</b> (exponential service times). Everyone waits in <b>one line</b> for the next free cashier. A cashier costs <b>${M(P.wage, 0)}/hour</b>. Management values a customer's time in line at <b>${M(P.wait_cost, 0)}/hour</b>.</p>
-    <h3>Warm-up: at ${hourLabel(0)}, λ = ${l} customers/hour and there is 1 cashier (M/M/1)</h3>
-    <p class="small"><span class="formula">ρ = λ ÷ μ</span> <span class="formula">Lq = λ² ÷ [μ(μ − λ)]</span> <span class="formula">Wq = λ ÷ [μ(μ − λ)]</span> (hours; × 60 for minutes)</p>
-    <div id="qq"></div><div id="after"></div></div>`;
-  UI.quiz(document.getElementById("qq"), [{ key: "rho", label: "Utilization ρ (e.g. 0.75)", truth: q.rho, dec: 3, tol: 0.005 },
+  X.el.innerHTML = `${banner(false)}<div class="grid2">
+    <div class="card"><h2>One counter, one line</h2>${SCOOP.oneCounterSVG(l, P.mu)}
+      <p class="small" style="margin-top:10px">Customers arrive at random (Poisson) and each counter serves on average <b>μ = ${P.mu} customers an hour</b> (exponential service times, about ${(60 / P.mu).toFixed(0)} min each). Everyone waits in <b>one line</b> for the next free counter.
+      An open counter costs <b>${M(P.wage, 0)}/hour</b> in wages. The festival values a customer's time in line at <b>${M(P.wait_cost, 0)}/hour</b>.</p></div>
+    <div class="card"><h2>Warm-up at ${hourLabel(0)}</h2>
+      <p>λ = <b>${l}</b> customers/hour and only counter <b>1</b> is open (M/M/1).</p>
+      <p class="small"><span class="formula">ρ = λ ÷ μ</span> <span class="formula">Lq = λ² ÷ [μ(μ − λ)]</span> <span class="formula">Wq = λ ÷ [μ(μ − λ)]</span> (hours; × 60 for minutes)</p>
+      <div id="qq"></div><div id="after"></div></div></div>`;
+  UI.quiz($("qq"), [{ key: "rho", label: "Utilization ρ (e.g. 0.75)", truth: q.rho, dec: 3, tol: 0.005 },
     { key: "lq", label: "Lq: average number waiting in line (2 decimals)", truth: q.Lq, dec: 2, tol: 0.005 },
     { key: "wq", label: "Wq: average wait in line (minutes, 1 decimal)", truth: q.Wq * 60, dec: 1, tol: 0.01 }], async (st) => {
       try { await X.log(0, "quiz", Object.fromEntries(Object.entries(st).flatMap(([k, v]) => [[k + "_tries", v.tries], [k + "_ok", v.ok], [k + "_answers", v.answers]]))); } catch (e) {}
-      document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">ρ = ${l}/${P.mu} = ${q.rho.toFixed(3)}; Lq = ${l}² ÷ (${P.mu} × ${P.mu - l}) = ${q.Lq.toFixed(2)} customers; Wq = ${(q.Wq * 60).toFixed(1)} minutes.
-        Now schedule the whole day. For several cashiers (M/M/s) the formulas are longer, so the game calculates them for you once you decide.</div>
-        <button class="gold" id="bGo" style="margin-top:10px">Schedule the day →</button>`;
-      document.getElementById("bGo").onclick = hour;
+      $("after").innerHTML = `<div class="goal small" style="margin-top:12px">ρ = ${l}/${P.mu} = ${q.rho.toFixed(3)}; Lq = ${l}² ÷ (${P.mu} × ${P.mu - l}) = ${q.Lq.toFixed(2)} customers; Wq = ${(q.Wq * 60).toFixed(1)} minutes.
+        Now plan the whole festival day. For several counters (M/M/s) the formulas are longer, so the game calculates them for you once you decide.</div>
+        <button class="gold big full" id="bGo" style="margin-top:12px">Plan the day →</button>`;
+      $("bGo").onclick = hour;
     });
 }
+
+// ---------- plan an hour: tap counters open/closed ----------
+function dayCard(k) {
+  const P = X.P, tot = rows.reduce((t, r) => t + r.total, 0);
+  return `<h3>Your festival day</h3><div class="chips">${P.rates.map((l, i) => { const r = rows[i];
+      if (r) return `<div class="chip done ${r.s === r.best_s ? "" : "miss"}"><div class="t">${hourLabel(i).replace(":00", "")}</div>${"🧑‍🍳".repeat(Math.min(r.s, 4))}${r.s > 4 ? "+" + (r.s - 4) : ""}<br>${r.s} open · ${M(r.total, 0)} ${r.s === r.best_s ? "✔" : ""}</div>`;
+      return `<div class="chip ${i === k ? "now" : ""}"><div class="t">${hourLabel(i).replace(":00", "")}</div>λ = ${l}/hr<br>${i === k ? "<b>now</b>" : "later"}</div>`; }).join("")}</div>
+    ${rows.length ? `<div style="height:190px"><canvas id="cQ"></canvas></div><div class="total">Total so far: ${M(tot)}</div>` : `<p class="small muted">Your hours will collect here. The goal: the <b>lowest total cost</b> (wages + waiting) for the whole day.</p>`}`;
+}
 function hour() {
-  const P = X.P, k = rows.length, l = P.rates[k]; let s = null; t0 = performance.now();
-  X.el.innerHTML = `<div class="grid2"><div class="card"><h2>${hourLabel(k)} – ${hourLabel(k + 1)}</h2>
-    <p>Forecast: <b>λ = ${l} customers an hour</b> (each cashier serves μ = ${P.mu}/hour).</p>
-    <div class="people">${"🧍".repeat(Math.min(30, Math.round(l / 4)))}</div>
-    <label>How many cashiers?</label><div class="srv">${Array.from({ length: P.max_s }, (_, i) => `<button class="ghost" data-s="${i + 1}">${i + 1}</button>`).join("")}</div>
-    <div id="pv" class="small muted">Pick a number to see the expected cost of service. The waiting results appear after the hour.</div>
-    <button id="bH" class="full" disabled style="margin-top:10px">Open the registers</button><div class="err" id="eH"></div></div>
-    <div class="card"><h3>Your day so far</h3>${rows.length ? UI.table(["Hour", "Arrivals/hr", "Cashiers", "Utilization", "Wait in line", "Cost"], rows.map((r) => [hourLabel(r.hour - 1), r.lambda, r.s, Math.round(r.rho * 100) + "%", mins(r.Wq), M(r.total)])) +
-      `<p><b>Total so far: ${M(rows.reduce((t, r) => t + r.total, 0))}</b></p>` : `<p class="small muted">No hours yet.</p>`}<div style="height:200px"><canvas id="cQ"></canvas></div></div></div>`;
-  if (rows.length) new Chart(document.getElementById("cQ"), { type: "bar", data: { labels: rows.map((r) => hourLabel(r.hour - 1)), datasets: [
-    { label: "Cashier wages", data: rows.map((r) => r.service), backgroundColor: "#00533e", stack: "c" }, { label: "Waiting cost", data: rows.map((r) => r.waiting), backgroundColor: "#d08a00", stack: "c" }] },
-    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } } } });
-  X.el.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => {
-    s = +b.dataset.s; X.el.querySelectorAll("[data-s]").forEach((x) => x.classList.toggle("sel", x === b));
-    const rho = l / (s * P.mu), ok = rho < 1;
-    document.getElementById("pv").innerHTML = ok ? `Utilization ρ = λ ÷ (s·μ) = ${l} ÷ ${s * P.mu} = <b>${Math.round(rho * 100)}%</b>. Wages: ${M(s * P.wage, 0)}.`
-      : `<b style="color:var(--bad)">ρ = ${(rho * 100).toFixed(0)}% ≥ 100%: customers arrive faster than ${s} cashier${s > 1 ? "s" : ""} can serve them, so the line would grow without limit. Add cashiers.</b>`;
-    document.getElementById("bH").disabled = !ok;
-  });
-  document.getElementById("bH").onclick = async () => {
-    const c = QUEUE.hourCost(P, l, s), b = QUEUE.best(P, l);
-    const row = { hour: k + 1, lambda: l, s, rho: c.rho, Lq: c.Lq, L: c.L, Wq: c.Wq, W: c.W, Pwait: c.Pwait, service: c.service, waiting: c.waiting, total: c.total, best_s: b.s, best_total: b.total, ms: Math.round(performance.now() - t0) };
-    document.getElementById("bH").disabled = true;
-    try { await X.log(k + 1, "hour", row); rows.push(row); } catch (e) { document.getElementById("eH").textContent = e.message; document.getElementById("bH").disabled = false; return; }
-    X.el.innerHTML = `<div class="card"><h2>${hourLabel(k)}: results with ${s} cashier${s > 1 ? "s" : ""}</h2>
-      ${UI.kpis([["Utilization", Math.round(c.rho * 100) + "%"], ["Avg. number in line (Lq)", c.Lq.toFixed(2)], ["Avg. wait in line (Wq)", mins(c.Wq)], ["Chance a customer waits", Math.round(c.Pwait * 100) + "%"], ["Cost this hour", M(c.total)]])}
-      ${UI.table(["Cashiers", "Utilization", "Wait in line", "Wages", "Waiting cost", "Total"], Array.from({ length: P.max_s }, (_, i) => QUEUE.hourCost(P, l, i + 1)).filter((h) => h.stable).slice(0, 4).map((h) =>
-        [h.s === s ? `<b>${h.s} (you)</b>` : h.s, Math.round(h.rho * 100) + "%", mins(h.Wq), M(h.service), M(h.waiting), h.s === b.s ? `<b>${M(h.total)} ✔ best</b>` : M(h.total)]))}
-      <div class="goal small" style="margin-top:10px">${s === b.s ? "🏆 Optimal staffing for this hour." : `The cheapest choice was ${b.s} cashier${b.s > 1 ? "s" : ""}: you spent ${M(c.total - b.total)} more.`} Waiting cost = Lq × ${M(P.wait_cost, 0)}/hour.</div>
-      <button class="gold" id="bN" style="margin-top:10px">${k + 1 >= P.rates.length ? "Finish →" : "Next hour →"}</button></div>`;
-    document.getElementById("bN").onclick = route;
+  stopAnim();
+  const P = X.P, k = rows.length, l = P.rates[k]; let s = 0; t0 = performance.now();
+  const faces = ["🙂", "😀", "🤗", "😎", "🥳", "😊"], crowd = Math.min(24, Math.max(3, Math.round(l / 5)));
+  X.el.innerHTML = `${banner(true)}<div class="grid2 plan"><div class="card">
+      <div class="hhead"><span class="clock">🕘 ${hourLabel(k)} – ${hourLabel(k + 1)}</span><span class="pill hr">Hour ${k + 1} of ${P.rates.length}</span></div>
+      <div class="forecast"><div><div class="fl">Forecast arrivals</div><div class="fv">λ = ${l}<small> /hour</small></div></div>
+        <div class="crowd" aria-hidden="true">${Array.from({ length: crowd }, (_, i) => `<span style="animation-delay:${-(i * 0.13).toFixed(2)}s">${faces[i % faces.length]}</span>`).join("")}</div></div>
+      <p class="small" style="margin:0">Each open counter serves <b>μ = ${P.mu}</b> customers an hour and costs <b>${M(P.wage, 0)}/hour</b>. Everyone joins <b>one shared line</b> and goes to the next free counter.</p>
+      <div class="pickhd"><b>Tap counters to open or close them</b><span><button class="ghost sq" id="bMinus" aria-label="Close one counter">−</button> <span id="sOut" class="sout">0 open</span> <button class="ghost sq" id="bPlus" aria-label="Open one more counter">+</button></span></div>
+      <div class="kgrid">${Array.from({ length: P.max_s }, (_, i) => `<button class="ktile" data-s="${i + 1}" style="--c:${SCOOP.KC[i]}" aria-label="Counter ${i + 1}"><span class="ksign">${i + 1}</span><span class="kawn"></span><span class="kwin"></span><span class="kbase"></span><span class="kst"></span></button>`).join("")}</div>
+      <div class="gaugebox">${SCOOP.gaugeSVG()}<div class="gtext" id="pv"></div></div>
+      <button id="bH" class="full gold big" disabled>Open the counters 🍦</button><div class="err" id="eH"></div></div>
+    <div class="card">${dayCard(k)}</div></div>`;
+  if (rows.length) charts.push(new Chart($("cQ"), { type: "bar", data: { labels: rows.map((r) => hourLabel(r.hour - 1).replace(":00", "")), datasets: [
+    { label: "Counter wages", data: rows.map((r) => r.service), backgroundColor: "#2f7cf6", borderRadius: 6, maxBarThickness: 46, stack: "c" }, { label: "Waiting cost", data: rows.map((r) => r.waiting), backgroundColor: "#ff4f8b", borderRadius: 6, maxBarThickness: 46, stack: "c" }] },
+    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } }, scales: { y: { ticks: { callback: (v) => "$" + v } } } } }));
+  const set = (v) => {
+    s = Math.max(0, Math.min(P.max_s, v));
+    X.el.querySelectorAll("[data-s]").forEach((b) => { const on = +b.dataset.s <= s; b.classList.toggle("open", on); b.setAttribute("aria-pressed", on); });
+    $("sOut").textContent = `${s} open`;
+    const rho = s ? l / (s * P.mu) : null, ok = s > 0 && rho < 1, cap = s * P.mu, mx = Math.max(l, cap, 1);
+    SCOOP.setGauge(X.el, rho);
+    const bars = `<div class="capbar"><div class="row"><b>Demand</b><span class="bar" style="width:${l / mx * 60}%;background:#ff4f8b"></span>${l}/hr</div>
+      <div class="row"><b>Capacity</b><span class="bar" style="width:${cap / mx * 60}%;background:#2f7cf6"></span>${cap}/hr</div></div>`;
+    $("pv").innerHTML = !s ? `<b>Tap a counter</b> to open it. The gauge shows how busy your counters will be.` + bars
+      : ok ? `Utilization <b>ρ = λ ÷ (s·μ)</b> = ${l} ÷ ${cap} = <b>${Math.round(rho * 100)}%</b>.<br>Wages this hour: <b>${M(s * P.wage, 0)}</b>. Waiting results appear after the hour.` + bars
+      : `<b style="color:var(--bad)">🫠 Uh-oh: overload!</b> Customers arrive at ${l}/hr but ${s} counter${s > 1 ? "s" : ""} can serve only ${cap}/hr (ρ = ${Math.round(rho * 100)}% ≥ 100%). The line would grow forever. Open at least ${Math.floor(l / P.mu) + 1}.` + bars;
+    $("bH").disabled = !ok;
+  };
+  X.el.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { const v = +b.dataset.s; set(v === s ? v - 1 : v); });
+  $("bMinus").onclick = () => set(s - 1); $("bPlus").onclick = () => set(s + 1);
+  set(0);
+  $("bH").onclick = async () => {
+    const c = QUEUE.hourCost(P, l, s), b = QUEUE.best(P, l), day = SCOOP.simHour(l, P.mu, s, (P.seed || 12345) + k + 1);
+    const row = { hour: k + 1, lambda: l, s, rho: c.rho, Lq: c.Lq, L: c.L, Wq: c.Wq, W: c.W, Pwait: c.Pwait, service: c.service, waiting: c.waiting, total: c.total, best_s: b.s, best_total: b.total, ms: Math.round(performance.now() - t0),
+      sim_avg_wait: +day.avgWait.toFixed(2), sim_max_line: day.maxQ, sim_customers: day.n };
+    $("bH").disabled = true;
+    try { await X.log(k + 1, "hour", row); rows.push(row); } catch (e) { $("eH").textContent = e.message; $("bH").disabled = false; return; }
+    play(k, row, c, b, day);
   };
 }
+
+// ---------- the animated hour ----------
+function play(k, row, c, b, day) {
+  stopAnim();
+  const P = X.P, s = row.s, l = row.lambda, mobile = X.el.clientWidth < 640;
+  X.el.innerHTML = `${banner(true)}<div class="card">
+    <div class="hhead"><span class="clock">🕘 ${hourLabel(k)} – ${hourLabel(k + 1)}</span><span class="small"><b>${s}</b> counter${s > 1 ? "s" : ""} open · λ = ${l}/hr · μ = ${P.mu}/hr each</span></div>
+    <div class="flow">
+      <div class="fmod a" id="fA"><div class="nm">🚶 Arrive</div><div class="ct" id="mA">0</div><div class="sm">customers this hour</div></div><div class="farr">➜</div>
+      <div class="fmod q" id="fQ"><div class="nm">⏳ Line</div><div class="ct" id="mQ">0</div><div class="sm">waiting now · max <span id="mQm">0</span></div></div><div class="farr">➜</div>
+      <div class="fmod p" id="fP"><div class="nm">🍦 Counters</div><div class="ct" id="mP">0/${s}</div><div class="sm">serving now</div></div><div class="farr">➜</div>
+      <div class="fmod d" id="fD"><div class="nm">😋 Leave</div><div class="ct" id="mD">0</div><div class="sm">served &amp; happy</div></div></div>
+    <div class="stage"><canvas id="scene"></canvas></div>
+    <div class="ctrls"><button class="ghost" id="bPlay">⏸ Pause</button>
+      ${[[1, "1×"], [2, "2×"], [4, "4×"]].map(([v, t]) => `<button class="ghost ${v === speed ? "sel" : ""}" data-sp="${v}">${t}</button>`).join("")}
+      <button class="ghost" id="bSkip">⏭ Skip to ${hourLabel(k + 1)}</button><span class="small muted">One hour ≈ ${Math.round(60 / SIM_PER_SEC)} s at 1×</span></div>
+    <div class="live"><div><div class="lt">People in line</div><canvas id="cLine" width="560" height="170"></canvas></div>
+      <div class="moods"><div class="lt">Customer mood (by wait in line)</div>
+        <div class="mrow">${SCOOP.MOODS.map((m, i) => `<div class="mchip"><div class="e">${m[1]}</div><div class="n" id="mm${i}">0</div><div class="r">${m[2]}</div></div>`).join("")}</div>
+        <div class="mbar" id="mbar"></div><div class="livestat">Average wait so far: <b id="mW">0.0</b> min</div></div></div></div>
+    <div id="res"></div>`;
+  const sc = SCOOP.scene($("scene"), { day, max_s: P.max_s, mobile }), cl = $("cLine");
+  const st = { t: 0, playing: true, last: performance.now(), done: false, hud: 0, prev: {} };
+  const MC = ["#5fd39b", "#a6e36b", "#ffd23f", "#ff9a4c", "#ff4f8b"];
+  const hud = () => {
+    const z = SCOOP.statsAt(day, st.t), set = (id, v, box) => { const e = $(id); if (e.textContent != v) { e.textContent = v; if (box && st.prev[id] != null) { $(box).classList.remove("bump"); void $(box).offsetWidth; $(box).classList.add("bump"); } st.prev[id] = v; } };
+    set("mA", z.arrived, "fA"); set("mQ", z.waiting); set("mP", z.busy + "/" + s); set("mD", z.served, "fD");
+    $("mQm").textContent = Math.max(+$("mQm").textContent, z.waiting); $("mW").textContent = z.avgWait.toFixed(1);
+    const tot = z.moods.reduce((a, x) => a + x, 0) || 1; z.moods.forEach((n, i) => $("mm" + i).textContent = n);
+    $("mbar").innerHTML = z.moods.map((n, i) => `<span style="width:${n / tot * 100}%;background:${MC[i]}"></span>`).join("");
+    SCOOP.lineChart(cl, day, st.t, c.Lq, (m) => clockAt(k, m).replace(/ (am|pm)/, ""));
+  };
+  $("bPlay").onclick = () => { st.playing = !st.playing; $("bPlay").textContent = st.playing ? "⏸ Pause" : "▶ Play"; };
+  X.el.querySelectorAll("[data-sp]").forEach((bt) => bt.onclick = () => { speed = +bt.dataset.sp; X.el.querySelectorAll("[data-sp]").forEach((x) => x.classList.toggle("sel", x === bt)); });
+  $("bSkip").onclick = () => { st.t = 60; sc.snap(); };
+  const frame = (now) => {
+    const dt = Math.min(0.1, (now - st.last) / 1000); st.last = now;
+    if (st.playing && st.t < 60) st.t = Math.min(60, st.t + SIM_PER_SEC * speed * dt);
+    sc.draw(st.t, now, dt, clockAt(k, st.t));
+    if (now - st.hud > 150 || st.t >= 60) { st.hud = now; hud(); }
+    if (st.t >= 60 && !st.done) { st.done = true; $("bSkip").disabled = true; $("bPlay").disabled = true; results(k, row, c, b, day); }
+    raf = $("scene") ? requestAnimationFrame(frame) : null;
+  };
+  raf = requestAnimationFrame(frame);
+}
+
+function results(k, row, c, b, day) {
+  const P = X.P, s = row.s, l = row.lambda, opt = s === b.s, last = k + 1 >= P.rates.length;
+  const all = Array.from({ length: P.max_s }, (_, i) => QUEUE.hourCost(P, l, i + 1)), stable = all.filter((h) => h.stable);
+  const tbl = stable.slice(0, 4);
+  $("res").innerHTML = `<div class="card">
+    <div class="verdict ${opt ? "win" : "meh"}"><span class="big">${opt ? "🏆" : s > b.s ? "💸" : "⏳"}</span><div>${opt ? `Perfect staffing! ${s} counter${s > 1 ? "s" : ""} was the cheapest choice for this hour.`
+      : `The cheapest choice was <b>${b.s}</b> counter${b.s > 1 ? "s" : ""}: you spent <b>${M(c.total - b.total)}</b> more${s > b.s ? " (too many idle scoopers)" : " (the line cost more than the wages you saved)"}.`}</div></div>
+    <h3>Exact long-run results (M/M/${s})</h3>
+    ${UI.kpis([["Utilization", Math.round(c.rho * 100) + "%"], ["Avg. number in line (Lq)", c.Lq.toFixed(2)], ["Avg. wait in line (Wq)", mins(c.Wq)], ["Chance a customer waits", Math.round(c.Pwait * 100) + "%"], ["Cost this hour", M(c.total)]])}
+    <div class="simnote">🎬 In the animated hour, the <b>${day.n}</b> customers waited <b>${day.avgWait.toFixed(1)} min</b> on average (longest line: ${day.maxQ}). That was one random hour; the exact long-run average is <b>${mins(c.Wq)}</b>. Your cost and score always use the exact formulas.</div>
+    <div class="grid2"><div><h3>The cost seesaw</h3><div id="see"></div><p class="small muted center" style="margin:4px 0 0">Adding a counter moves weight from the waiting pan to the wages pan.</p></div>
+      <div><h3>Total cost vs. number of counters</h3><div style="height:240px"><canvas id="cU"></canvas></div></div></div>
+    <h3 style="margin-top:14px">Compare the choices for this hour</h3>
+    <div class="scroll">${UI.table(["Counters", "Utilization", "Wait in line", "Wages", "Waiting cost", "Total"], tbl.map((h) =>
+      [h.s === s ? `<b>${h.s} (you)</b>` : h.s, Math.round(h.rho * 100) + "%", mins(h.Wq), M(h.service), M(h.waiting), h.s === b.s ? `<b>${M(h.total)} ✔ best</b>` : M(h.total)]))}</div>
+    <div class="goal small" style="margin-top:10px">Total cost = wages (s × ${M(P.wage, 0)}) + waiting cost (Lq × ${M(P.wait_cost, 0)}/hour).</div>
+    <button class="gold big full" id="bN" style="margin-top:12px">${last ? "Finish the day →" : `Next hour: ${hourLabel(k + 1)} →`}</button></div>`;
+  SCOOP.seesaw($("see"), c.service, c.waiting, (v) => M(v));
+  const pt = (arr) => stable.map((h) => arr(h));
+  charts.push(new Chart($("cU"), { type: "line", data: { labels: stable.map((h) => h.s), datasets: [
+    { label: "Total", data: pt((h) => h.total), borderColor: "#1d2b45", borderWidth: 3, pointRadius: stable.map((h) => h.s === s || h.s === b.s ? 7 : 3),
+      pointStyle: stable.map((h) => h.s === s ? "star" : "circle"), pointBackgroundColor: stable.map((h) => h.s === b.s ? "#16a57a" : "#1d2b45"), tension: .3 },
+    { label: "Wages", data: pt((h) => h.service), borderColor: "#2f7cf6", borderDash: [5, 3], pointRadius: 0, tension: .3 },
+    { label: "Waiting cost", data: pt((h) => h.waiting), borderColor: "#ff4f8b", borderDash: [5, 3], pointRadius: 0, tension: .3 }] },
+    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } }, tooltip: { callbacks: { label: (t) => `${t.dataset.label}: ${M(t.raw)}` } } },
+      scales: { x: { title: { display: true, text: "Open counters (★ you, green = best)" } }, y: { ticks: { callback: (v) => "$" + v } } } } }));
+  if (opt) confetti();
+  $("bN").onclick = route;
+  $("res").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function confetti() {
+  const d = document.createElement("div"); d.className = "confetti";
+  const C = ["#ff4f8b", "#ffd23f", "#16a57a", "#2f7cf6", "#ff6a1f", "#8f4fe0"];
+  d.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${C[i % 6]};animation-delay:${(Math.random() * .6).toFixed(2)}s;animation-duration:${(1.8 + Math.random()).toFixed(2)}s"></i>`).join("");
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3500);
+}
+
 function reflect() {
-  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
-    <p>How did you decide how many cashiers to schedule? Did you aim for a certain utilization?</p><textarea id="refl" rows="4" maxlength="1500"></textarea>
-    <button id="bFin" class="full" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div>`;
-  document.getElementById("bFin").onclick = async () => {
+  stopAnim();
+  X.el.innerHTML = `<div style="max-width:680px;margin:0 auto">${banner(true, "🌇")}<div class="card"><h2>Before you see the results</h2>
+    ${dayCard(rows.length).replace("<h3>Your festival day</h3>", "").replace(/<div style="height:190px"><canvas id="cQ"><\/canvas><\/div>/, "")}
+    <p>How did you decide how many counters to open? Did you aim for a certain utilization?</p><textarea id="refl" rows="4" maxlength="1500"></textarea>
+    <button id="bFin" class="full gold big" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div></div>`;
+  $("bFin").onclick = async () => {
     const n = rows.length, s = { score: +rows.reduce((t, r) => t + r.total, 0).toFixed(2), best: +rows.reduce((t, r) => t + r.best_total, 0).toFixed(2), hours: n,
       optimal_hours: rows.filter((r) => r.s === r.best_s).length, over: rows.filter((r) => r.s > r.best_s).length, under: rows.filter((r) => r.s < r.best_s).length,
       avg_rho: rows.reduce((t, r) => t + r.rho, 0) / n, avg_wq: rows.reduce((t, r) => t + r.Wq, 0) / n };
-    try { await X.log(0, "reflection", { text: document.getElementById("refl").value.trim().slice(0, 1500) }); await X.finish(s); }
-    catch (e) { document.getElementById("eFin").textContent = e.message; }
+    try { await X.log(0, "reflection", { text: $("refl").value.trim().slice(0, 1500) }); await X.finish(s); }
+    catch (e) { $("eFin").textContent = e.message; }
   };
 }
 </script>

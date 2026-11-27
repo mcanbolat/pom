@@ -3,34 +3,71 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Line Balancing Puzzle — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .net svg{width:100%;height:auto}
-  .loads{display:flex;flex-direction:column;gap:6px}
-  .ld{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;align-items:center;font-size:13px}
-  .ld .bar{height:20px;background:var(--soft);border-radius:5px;position:relative;overflow:hidden}
-  .ld .bar div{height:100%}
-  .ld .bar .ct{position:absolute;top:0;bottom:0;border-left:2px dashed var(--bad)}
+  :root{--skyb:#2f9be0;--skyb2:#1f78b4;--mint:#2fbf8f;--mint2:#1f8f69;--sun:#ffcf3f;--ink:#1d3346;--muted:#55697a;--rule:#cfe9f7;--soft:#eaf6fd;--gold:#ffcf3f;--goldsoft:#fff6d6;--good:#1f8f69;--bad:#c9362a}
+  body{background:#f2fbff;background-image:linear-gradient(#e3f3fc 1px,transparent 1px),linear-gradient(90deg,#e3f3fc 1px,transparent 1px);background-size:28px 28px}
+  h1,h2,.fred{font-family:Fredoka,Inter,sans-serif}
+  .card h2{font-size:24px;color:var(--skyb2)}
+  .topbar{background:var(--skyb);border-bottom:5px solid var(--mint)} .topbar .brand{font-family:Fredoka,Inter,sans-serif}
+  .card{border:2px solid var(--rule);border-radius:18px;box-shadow:0 4px 0 #cfe9f7}
+  button{background:var(--skyb);border-radius:12px;box-shadow:0 3px 0 var(--skyb2)} button:hover{background:#45aaea} button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--skyb2)}
+  button.gold{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 #d4a510} button.gold:hover{background:#ffd95e}
+  button.ghost{background:#fff;color:var(--ink);border:2px solid var(--rule);box-shadow:none}
+  .goal{border-left-color:var(--mint);background:#e6f9f1;color:var(--ink)}
+  .kpi{border:2px solid var(--rule);border-radius:14px;background:#fbfeff}.kpi .v{font-family:Fredoka,Inter,sans-serif}
+  .hero{border-radius:14px;overflow:hidden;margin:-4px 0 12px;border:2px solid var(--rule)} .hero svg{display:block;width:100%;height:150px}
+  .net{background:#fbfeff;border:2px solid var(--rule);border-radius:14px;padding:6px}.net svg{width:100%;height:auto}
+  .tray{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:10px;border:2px dashed #9fd3f0;border-radius:14px;background:#f7fcff}
+  .tray.empty:after{content:"All tasks are on the line. Drag or tap a task here to take it off.";color:var(--muted);font-size:13px;align-self:center}
+  .task,.task:hover{all:unset;box-sizing:border-box;cursor:grab;touch-action:none;user-select:none;display:inline-flex;flex-direction:column;min-width:74px;max-width:120px;padding:6px 9px;border-radius:12px;background:#fff;border:2px solid var(--c,#9fd3f0);box-shadow:0 3px 0 var(--c,#9fd3f0);font-size:12px;line-height:1.25;color:var(--ink);position:relative}
+  .task .id{font-family:Fredoka,Inter,sans-serif;font-size:20px;font-weight:700}.task .id small{font-family:Inter;font-size:12px;font-weight:700;color:var(--muted);margin-left:4px}
+  .task .nm{font-size:11px;color:var(--muted)}.task .af{font-size:10.5px;font-weight:600;color:#7a6200}
+  .task.sel{outline:3px solid var(--sun);transform:translateY(-3px) rotate(-2deg);box-shadow:0 6px 0 #d4a510}
+  .task.bad,.task.bad:hover{border-color:var(--bad);background:#fff1ef}.task.bad .af{color:var(--bad)}
+  .task:focus-visible{outline:3px solid var(--skyb2)}
+  .ghost-drag{position:fixed;pointer-events:none;z-index:99;transform:rotate(-4deg) scale(1.05);opacity:.92}
+  .benches{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+  .bench{border:2px solid var(--rule);border-top:8px solid var(--c);border-radius:14px;background:#fff;padding:8px 10px 10px;min-height:150px;position:relative;cursor:pointer;transition:background .15s}
+  .bench.target{background:#fff9df;border-color:var(--sun)} .bench.empty{border-style:dashed;border-top-style:solid;background:#fbfeff}
+  .bench .bh{display:flex;align-items:center;gap:6px;font-weight:800}.bench .bh svg{width:30px;height:34px;flex:none}.bench .bh .ld{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted)}
+  .lbar{position:relative;height:16px;border-radius:8px;background:repeating-linear-gradient(45deg,#fff 0 5px,#eef6fb 5px 10px);border:1px solid #c7deec;margin:22px 0 6px}
+  .lbar .f{height:100%;border-radius:8px;background:var(--c);transition:width .3s cubic-bezier(.3,1.4,.6,1)}
+  .lbar .ctl{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);border-radius:2px}
+  .lbar .ctl span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap}
+  .bench.over .lbar .f{background:repeating-linear-gradient(45deg,#ff7a66 0 6px,#c9362a 6px 12px)}
+  .bench.over{border-color:var(--bad);background:#fff4f2}
+  .bench .note{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}.bench.over .note{color:var(--bad)}
+  .bench .slots{display:flex;flex-wrap:wrap;gap:6px}
+  .shake{animation:shake .45s}@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
   .issues{color:var(--bad);font-size:13px;margin:8px 0}
+  details.list{margin-top:12px;border:2px solid var(--rule);border-radius:12px;padding:8px 12px;background:#fbfeff} details.list summary{cursor:pointer;font-weight:700;color:var(--skyb2)}
   #tt select{width:auto;padding:4px 8px}
+  .linebox{overflow-x:auto;border-radius:16px;border:3px solid var(--rule);margin:8px 0}.linebox canvas{display:block}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.chip{background:#fff;border:2px solid var(--rule);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}.chip b{font-family:Fredoka,Inter;font-size:18px}
+  .ctrls{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.ctrls button{padding:6px 12px;font-size:13px}.ctrls .sel{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 #d4a510}
+  .swipe{display:none}@media (max-width:820px){.swipe{display:inline}}
+  .sec{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px}.sec h3{margin:0}
+  @media (max-width:520px){.net{overflow-x:auto}.net svg{min-width:600px}.bench .bh{font-size:13px;white-space:nowrap;gap:4px}.bench .bh svg{width:20px;height:24px}.bench .bh .ld{font-size:11px}.wrap{padding:12px 10px}.card{padding:14px 12px}.card h2{font-size:20px}.benches{grid-template-columns:1fr 1fr;gap:8px}.bench{padding:6px 7px 8px}.task{min-width:64px;padding:5px 7px}.task .nm{display:none}.chip{font-size:12px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, asg = {}, moves = 0, t0;
-const T = LINE.TASKS, PAL = ["#00533e", "#d08a00", "#3b6fb6", "#8a5a44", "#7a5bb5", "#2a9d8f", "#e76f51", "#6d597a", "#588157", "#bc6c25"];
+let X, asg = {}, moves = 0, t0, sel = null, shakeS = null, via = { tap: 0, drag: 0, select: 0 }, anim;
+const T = LINE.TASKS, PAL = ScooterLine.PAL, colOf = (s) => PAL[(s - 1) % PAL.length];
 
 POMGame.start({
   game: "layout", chapter: "Ch. 9", topic: "Layout Strategies", icon: "🛴", title: "Line Balancing Puzzle",
@@ -40,24 +77,44 @@ POMGame.start({
   board: { label: "Average efficiency", fmt: (v) => (v * 100).toFixed(1) + "%", cols: [["Stations", (s) => s.stations]] },
   run(ctx) { X = ctx; route(); },
   results: (s) => UI.kpis([["Average efficiency", (s.score * 100).toFixed(1) + "%"], ...s.rounds.map((r, k) => [`Round ${k + 1}: stations (best)`, `${r.stations} (${r.opt})`])]) +
-    `<div class="goal small">Efficiency = Σ task times ÷ (number of stations × cycle time). The theoretical minimum, Σt ÷ cycle time rounded up, can't always be reached: precedence and the cycle time cap on each station can leave idle time you can't remove. Heizer's heuristics (longest task time first, most following tasks, ranked positional weight) usually get close.</div>`
+    `<div class="goal small">Efficiency = Σ task times ÷ (number of stations × cycle time). The theoretical minimum, Σt ÷ cycle time rounded up, can't always be reached: precedence and the cycle time cap on each station can leave idle time you can't remove. Heizer's heuristics (longest task time first, most following tasks, ranked positional weight) usually get close.</div>`,
+  afterDone: () => ScooterLine.stop()
 });
 
 const doneRounds = () => X.ev("balance");
 function route() {
+  ScooterLine.stop();
   if (X.P.quiz && !X.ev("quiz").length) return quiz();
   const k = doneRounds().length;
   if (k >= X.P.demands.length) return reflect();
   puzzle(k);
 }
+function hero() {
+  const tools = [["#ff8a3d", 0], ["#2fbf8f", 1], ["#9b6bd6", 2], ["#f25f8b", 3], ["#2f9be0", 4]].map(([c, i]) => i % 2
+    ? `<g transform="translate(${470 + i * 34},40) rotate(20)"><rect x="-4" y="0" width="8" height="38" rx="4" fill="${c}"/><circle cx="0" cy="0" r="9" fill="none" stroke="${c}" stroke-width="6"/></g>`
+    : `<g transform="translate(${470 + i * 34},34)"><rect x="-5" y="0" width="10" height="22" rx="3" fill="${c}"/><rect x="-2" y="22" width="4" height="20" fill="#8796a5"/></g>`).join("");
+  return `<div class="hero"><svg viewBox="0 0 760 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A sunny e-scooter workshop">
+    <defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fdcff"/><stop offset="1" stop-color="#e3f6ff"/></linearGradient></defs>
+    <rect width="760" height="150" fill="#eaf7ff"/><rect x="24" y="16" width="170" height="86" rx="10" fill="#fff"/><rect x="30" y="22" width="158" height="74" rx="7" fill="url(#sk)"/>
+    <circle cx="160" cy="44" r="14" fill="#ffcf3f"/><ellipse cx="82" cy="66" rx="30" ry="9" fill="#fff"/><rect x="107" y="22" width="3" height="74" fill="#fff"/>
+    <rect x="440" y="18" width="196" height="84" rx="8" fill="#f6e3c4"/>${Array.from({ length: 40 }, (_, i) => `<circle cx="${452 + (i % 10) * 19}" cy="${28 + Math.floor(i / 10) * 20}" r="2" fill="#d9bf95"/>`).join("")}${tools}
+    <rect x="0" y="112" width="760" height="38" fill="#d9f5ea"/><rect x="230" y="104" width="190" height="10" rx="5" fill="#5d7184"/>
+    <g transform="translate(325,104)"><rect x="-70" y="-14" width="120" height="8" rx="4" fill="#2f9be0"/><circle cx="-62" cy="-4" r="11" fill="#1d3346"/><circle cx="-62" cy="-4" r="5" fill="#ff8a3d"/>
+      <circle cx="58" cy="-4" r="11" fill="#1d3346"/><circle cx="58" cy="-4" r="4" fill="#cfd8e0"/><path d="M58,-4 L46,-60 L40,-84" stroke="#4a5a6a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M26,-86 L54,-84" stroke="#4a5a6a" stroke-width="6" stroke-linecap="round"/><circle cx="46" cy="-66" r="4" fill="#ffcf3f"/></g>
+    </svg></div>`;
+}
+function workerSvg(c) {
+  return `<svg viewBox="0 0 30 34" aria-hidden="true"><rect x="8" y="16" width="14" height="14" rx="4" fill="${c}"/><circle cx="15" cy="11" r="6" fill="#f1c27d"/><path d="M8.5,10 A6.5,6.5 0 0 1 21.5,10 Z" fill="#ffcf3f"/><rect x="7" y="9" width="16" height="2" fill="#ffcf3f"/><rect x="10" y="30" width="3" height="4" fill="#1d3346"/><rect x="17" y="30" width="3" height="4" fill="#1d3346"/></svg>`;
+}
 function diagram(colorOf) {
   const col = { A: 0, B: 1, C: 1, D: 2, E: 2, F: 2, G: 3, H: 3, I: 4, J: 5 }, row = { A: 1, B: 0, C: 2, D: 0, E: 1.3, F: 2.6, G: 0.7, H: 2.6, I: 1.2, J: 1.2 };
   const px = (id) => 20 + col[id] * 125, py = (id) => 15 + row[id] * 48, W = 76, H = 38;
-  let s = `<svg viewBox="0 0 760 180" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa39e"/></marker></defs>`;
-  T.forEach((t) => t.pre.forEach((p) => s += `<line x1="${px(p) + W}" y1="${py(p) + H / 2}" x2="${px(t.id) - 2}" y2="${py(t.id) + H / 2}" stroke="#9aa39e" stroke-width="1.5" marker-end="url(#ar)"/>`));
+  let s = `<svg viewBox="0 0 760 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Precedence diagram"><defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#7fb6d6"/></marker></defs>`;
+  T.forEach((t) => t.pre.forEach((p) => s += `<line x1="${px(p) + W}" y1="${py(p) + H / 2}" x2="${px(t.id) - 2}" y2="${py(t.id) + H / 2}" stroke="#7fb6d6" stroke-width="2" marker-end="url(#ar)"/>`));
   T.forEach((t) => { const c = colorOf && colorOf(t.id);
-    s += `<rect x="${px(t.id)}" y="${py(t.id)}" width="${W}" height="${H}" rx="8" fill="${c ? c + "22" : "#fff"}" stroke="${c || "#00533e"}" stroke-width="2"/>
-      <text x="${px(t.id) + W / 2}" y="${py(t.id) + 16}" text-anchor="middle" font-weight="700" font-size="14">${t.id}</text><text x="${px(t.id) + W / 2}" y="${py(t.id) + 31}" text-anchor="middle" font-size="12" fill="#5d6762">${t.t} s</text>`; });
+    s += `<rect x="${px(t.id)}" y="${py(t.id)}" width="${W}" height="${H}" rx="10" fill="${c ? c + "26" : "#fff"}" stroke="${c || "#2f9be0"}" stroke-width="${c ? 3 : 2}"/>
+      <text x="${px(t.id) + W / 2}" y="${py(t.id) + 16}" text-anchor="middle" font-weight="700" font-size="14" fill="#1d3346">${t.id}${c ? ` · S${asg[t.id]}` : ""}</text><text x="${px(t.id) + W / 2}" y="${py(t.id) + 31}" text-anchor="middle" font-size="12" fill="#55697a">${t.t} s</text>`; });
   return `<div class="net">${s}</svg></div>`;
 }
 function taskTable(extra) {
@@ -68,45 +125,106 @@ function taskTable(extra) {
 // ---------- 1. cycle time & minimum stations ----------
 function quiz() {
   const P = X.P, ct = LINE.cycle(P, 0);
-  X.el.innerHTML = `<div class="card"><h2>Golden Eagle E-Scooters: the assembly line</h2>
-    <p>The plant runs <b>${P.minutes} minutes</b> a day and must build <b>${P.demands[0]} scooters</b> a day. Building one scooter takes these 10 tasks (times in seconds):</p>
-    ${diagram(null)}${taskTable(null)}
+  X.el.innerHTML = `<div class="card">${hero()}<h2>Golden Eagle E-Scooters: the assembly line</h2>
+    <p>The plant runs <b>${P.minutes} minutes</b> a day and must build <b>${P.demands[0]} scooters</b> a day. Building one scooter takes these 10 tasks (times in seconds). An arrow means "must be done before".</p>
+    ${diagram(null)}<details class="list" open><summary>Task list with descriptions</summary>${taskTable(null)}</details>
     <p class="small" style="margin-top:10px"><span class="formula">Cycle time = production time available ÷ units required</span> <span class="formula">Minimum stations = Σ task times ÷ cycle time (round up)</span></p>
     <div id="qq"></div><div id="after"></div></div>`;
   UI.quiz(document.getElementById("qq"), [{ key: "ct", label: "Cycle time (seconds per scooter)", truth: ct, dec: 0, tol: 0.001 },
     { key: "sum", label: "Total of the task times (s)", truth: LINE.total, dec: 0, tol: 0 },
     { key: "min", label: "Theoretical minimum number of stations", truth: LINE.minStations(ct), dec: 0, tol: 0 }], async (st) => {
       try { await X.log(0, "quiz", Object.fromEntries(Object.entries(st).flatMap(([k, v]) => [[k + "_tries", v.tries], [k + "_ok", v.ok]]))); } catch (e) {}
-      document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">Cycle time = ${P.minutes} × 60 ÷ ${P.demands[0]} = <b>${ct} s</b>. Minimum stations = ${LINE.total} ÷ ${ct} = ${(LINE.total / ct).toFixed(2)} → <b>${LINE.minStations(ct)}</b>. Now try to build the line.</div>
+      document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">Cycle time = ${P.minutes} × 60 ÷ ${P.demands[0]} = <b>${ct} s</b>: a finished scooter must roll off the line every ${ct} seconds. Minimum stations = ${LINE.total} ÷ ${ct} = ${(LINE.total / ct).toFixed(2)} → <b>${LINE.minStations(ct)}</b>. Now try to build the line.</div>
         <button class="gold" id="bGo" style="margin-top:10px">Balance the line →</button>`;
       document.getElementById("bGo").onclick = () => puzzle(0);
     });
 }
 
 // ---------- 2. assign tasks ----------
+function taskCard(t, bad) {
+  const s = asg[t.id];
+  return `<button class="task ${sel === t.id ? "sel" : ""} ${bad ? "bad" : ""}" data-task="${t.id}" style="--c:${s ? colOf(s) : "#9fd3f0"}" aria-label="Task ${t.id}, ${t.name}, ${t.t} seconds${s ? ", at station " + s : ", not assigned"}">
+    <span class="id">${t.id}<small>${t.t} s</small></span><span class="nm">${t.name}</span>${t.pre.length ? `<span class="af">${bad ? "⚠ " : ""}after ${t.pre.join(", ")}</span>` : ""}</button>`;
+}
 function puzzle(k) {
-  const P = X.P, ct = LINE.cycle(P, k), maxS = 10;
+  const P = X.P, ct = LINE.cycle(P, k), maxS = 10, ctl = +ct.toFixed(1);
   t0 = t0 || performance.now();
   const c = LINE.check(asg, ct), used = Object.keys(c.loads).map(Number).sort((a, b) => a - b);
-  X.el.innerHTML = `<div class="card"><h2>Round ${k + 1} of ${P.demands.length}: ${P.demands[k]} scooters a day → cycle time ${+ct.toFixed(1)} s</h2>
+  const nB = Math.min(maxS, Math.max(3, (used.length ? used[used.length - 1] : 0) + 1)), scale = ct * 1.3;
+  const bad = new Set(T.filter((t) => asg[t.id] && t.pre.some((p) => asg[p] && asg[p] > asg[t.id])).map((t) => t.id));
+  const tray = T.filter((t) => !asg[t.id]);
+  X.el.innerHTML = `<div class="card"><h2>Round ${k + 1} of ${P.demands.length}: ${P.demands[k]} scooters a day → cycle time ${ctl} s</h2>
     ${k > 0 ? `<div class="goal small">Demand changed to ${P.demands[k]} a day. Rebalance the line for the new cycle time.</div>` : ""}
-    <p class="small">Pick a station for every task. A task can't be at an earlier station than any task it must follow, and no station can have more work than the cycle time.</p>
-    <div class="grid2"><div>${diagram((id) => asg[id] ? PAL[(asg[id] - 1) % PAL.length] : null)}<div id="tt">${taskTable((t) => `<select data-t="${t.id}"><option value="">–</option>${Array.from({ length: maxS }, (_, i) => `<option value="${i + 1}" ${asg[t.id] === i + 1 ? "selected" : ""}>Station ${i + 1}</option>`).join("")}</select>`)}</div></div>
-    <div><h3>Station loads</h3><div class="loads">${used.map((s) => { const l = c.loads[s], w = Math.min(100, l / (ct * 1.25) * 100);
-        return `<div class="ld"><span><b style="color:${PAL[(s - 1) % PAL.length]}">Station ${s}</b></span><div class="bar"><div style="width:${w}%;background:${l > ct ? "#b23a2b" : PAL[(s - 1) % PAL.length]}"></div><div class="ct" style="left:${ct / (ct * 1.25) * 100}%"></div></div><span>${l} / ${+ct.toFixed(1)} s</span></div>`; }).join("") || `<p class="small muted">Assign tasks to see the loads.</p>`}</div>
-      ${UI.kpis([["Stations used", c.stations], ["Efficiency", c.stations ? (c.eff * 100).toFixed(1) + "%" : "–"], ["Idle time per cycle", c.stations ? +c.idle.toFixed(1) + " s" : "–"]])}
-      <div class="issues">${c.issues.slice(0, 5).map((s) => "• " + s).join("<br>")}</div>
-      <button class="gold full" id="bSub" ${c.ok ? "" : "disabled"}>Submit this line</button><div class="err" id="eSub"></div></div></div></div>`;
-  X.el.querySelectorAll("select[data-t]").forEach((s) => s.onchange = () => { moves++; if (s.value) asg[s.dataset.t] = +s.value; else delete asg[s.dataset.t]; puzzle(k); });
+    <p class="small"><b>Tap a task, then tap a station</b> (or drag the task onto a station). A task can't be at an earlier station than a task it must follow, and no station can have more work than the cycle time (the black line).</p>
+    ${diagram((id) => asg[id] ? colOf(asg[id]) : null)}
+    <div class="sec"><h3>Task bin</h3><span class="small muted">${tray.length} left</span></div>
+    <div class="tray ${tray.length ? "" : "empty"}" data-drop="0" aria-label="Task bin (unassigned)">${tray.map((t) => taskCard(t, false)).join("")}</div>
+    <div class="sec"><h3>Assembly line</h3><span class="small muted">scooters move from station 1 to the right →</span></div>
+    <div class="benches">${Array.from({ length: nB }, (_, i) => { const s = i + 1, l = c.loads[s] || 0, over = l > ct + 1e-9, here = T.filter((t) => asg[t.id] === s);
+      return `<div class="bench ${here.length ? "" : "empty"} ${over ? "over" : ""} ${over && shakeS === s ? "shake" : ""}" data-drop="${s}" style="--c:${colOf(s)}" role="button" tabindex="0" aria-label="Station ${s}, ${l} of ${ctl} seconds">
+        <div class="bh">${workerSvg(colOf(s))}Station ${s}<span class="ld">${l} / ${ctl} s</span></div>
+        <div class="lbar"><div class="f" style="width:${Math.min(100, l / scale * 100)}%"></div><div class="ctl" style="left:${ct / scale * 100}%"><span>cycle ${ctl}s</span></div></div>
+        <div class="note">${over ? `⚠ Overloaded by ${+(l - ct).toFixed(1)} s` : here.length ? `idle ${+(ct - l).toFixed(1)} s per cycle` : "empty: drop a task here"}</div>
+        <div class="slots">${here.map((t) => taskCard(t, bad.has(t.id))).join("")}</div></div>`; }).join("")}</div>
+    <div style="margin-top:14px">${UI.kpis([["Stations used", c.stations], ["Efficiency", c.ok ? (c.eff * 100).toFixed(1) + "%" : "– (fix the line first)"], ["Idle time per cycle", c.ok ? +c.idle.toFixed(1) + " s" : "–"]])}</div>
+    <div class="issues">${c.issues.slice(0, 5).map((s) => "• " + s).join("<br>")}</div>
+    <button class="gold full" id="bSub" style="font-size:17px;padding:13px" ${c.ok ? "" : "disabled"}>Submit this line ▶</button><div class="err" id="eSub"></div>
+    <details class="list"><summary>List view (choose stations from menus)</summary><div id="tt" class="scroll">${taskTable((t) => `<select data-t="${t.id}" aria-label="Station for task ${t.id}"><option value="">–</option>${Array.from({ length: maxS }, (_, i) => `<option value="${i + 1}" ${asg[t.id] === i + 1 ? "selected" : ""}>Station ${i + 1}</option>`).join("")}</select>`)}</div></details></div>`;
+  shakeS = null;
+  const place = (id, s, how) => { const prev = asg[id] || 0; sel = null; if (prev === s) return puzzle(k);
+    if (s) asg[id] = s; else delete asg[id]; moves++; via[how]++; const c2 = LINE.check(asg, ct); shakeS = s && c2.loads[s] > ct + 1e-9 ? s : null; puzzle(k); };
+  X.el.querySelectorAll("select[data-t]").forEach((s) => s.onchange = () => place(s.dataset.t, s.value ? +s.value : 0, "select"));
+  if (X.el.querySelector("details.list") && window._listOpen) X.el.querySelector("details.list").open = true;
+  X.el.querySelector("details.list").ontoggle = (e) => window._listOpen = e.target.open;
+  // tap-tap and drag-and-drop
+  X.el.querySelectorAll("[data-drop]").forEach((d) => {
+    d.onclick = (e) => { if (e.target.closest(".task") || !sel) return; place(sel, +d.dataset.drop, "tap"); };
+    d.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && sel && e.target === d) { e.preventDefault(); place(sel, +d.dataset.drop, "tap"); } };
+  });
+  X.el.querySelectorAll(".task").forEach((b) => {
+    b.onpointerdown = (e) => {
+      if (e.button) return; const id = b.dataset.task, sx = e.clientX, sy = e.clientY; let ghost = null, over = null;
+      b.setPointerCapture(e.pointerId);
+      b.onpointermove = (m) => {
+        if (!ghost && Math.hypot(m.clientX - sx, m.clientY - sy) < 8) return;
+        if (!ghost) { const r = b.getBoundingClientRect(); ghost = b.cloneNode(true); ghost.classList.add("ghost-drag"); ghost.style.width = r.width + "px"; document.body.appendChild(ghost); b.style.opacity = .35; }
+        ghost.style.left = m.clientX - 30 + "px"; ghost.style.top = m.clientY - 24 + "px";
+        const t = document.elementFromPoint(m.clientX, m.clientY), dz = t && t.closest("[data-drop]");
+        if (over !== dz) { if (over) over.classList.remove("target"); over = dz; if (over) over.classList.add("target"); }
+      };
+      const end = (u) => { b.onpointermove = b.onpointerup = b.onpointercancel = null;
+        if (ghost) { ghost.remove(); b.style.opacity = ""; if (over) over.classList.remove("target"); if (over && u.type === "pointerup") place(id, +over.dataset.drop, "drag"); }
+        else if (u.type === "pointerup") { sel = sel === id ? null : id; X.el.querySelectorAll(".task").forEach((x) => x.classList.toggle("sel", x.dataset.task === sel)); } };
+      b.onpointerup = end; b.onpointercancel = end;
+    };
+    b.onclick = (e) => { e.stopPropagation(); };
+    b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sel = sel === b.dataset.task ? null : b.dataset.task; X.el.querySelectorAll(".task").forEach((x) => x.classList.toggle("sel", x.dataset.task === sel)); } };
+  });
   document.getElementById("bSub").onclick = async () => {
-    const opt = LINE.optimum(ct), row = { round: k + 1, demand: P.demands[k], ct, asg: { ...asg }, stations: c.stations, eff: c.eff, idle: c.idle, opt, min: LINE.minStations(ct), moves, ms: Math.round(performance.now() - t0) };
+    const opt = LINE.optimum(ct), row = { round: k + 1, demand: P.demands[k], ct, asg: { ...asg }, stations: c.stations, eff: c.eff, idle: c.idle, opt, min: LINE.minStations(ct), moves, ms: Math.round(performance.now() - t0),
+      taps: via.tap, drags: via.drag, selects: via.select };
     document.getElementById("bSub").disabled = true;
     try { await X.log(k + 1, "balance", row); } catch (e) { document.getElementById("eSub").textContent = e.message; document.getElementById("bSub").disabled = false; return; }
-    X.el.innerHTML = `<div class="card"><h2>Round ${k + 1}: your line</h2>${UI.kpis([["Your stations", c.stations], ["Best possible", opt], ["Theoretical minimum", row.min], ["Your efficiency", (c.eff * 100).toFixed(1) + "%"], ["Best efficiency", (LINE.total / (opt * ct) * 100).toFixed(1) + "%"]])}
-      <div class="goal small">${c.stations === opt ? "🏆 You matched the best possible line." : `The best possible line uses ${opt} stations.`} ${opt > row.min ? ` Note that even the best line can't reach the theoretical minimum of ${row.min}. Precedence and the ${+ct.toFixed(0)} s limit force some idle time.` : ""}</div>
-      <button class="gold" id="bN" style="margin-top:10px">${k + 1 >= P.demands.length ? "Finish →" : "Next round →"}</button></div>`;
-    moves = 0; t0 = null; document.getElementById("bN").onclick = route;
+    showLine(k, row, c);
+    moves = 0; t0 = null; sel = null; via = { tap: 0, drag: 0, select: 0 };
   };
+}
+function showLine(k, row, c) {
+  const P = X.P, ct = row.ct, opt = row.opt, used = Object.keys(c.loads).map(Number).sort((a, b) => a - b);
+  const stations = used.map((s) => ({ no: s, load: c.loads[s], tasks: T.filter((t) => row.asg[t.id] === s).map((t) => t.id) }));
+  X.el.innerHTML = `<div class="card"><h2>Round ${k + 1}: your line in action</h2>
+    <div class="hud"><span class="chip">Cycle <b id="hC">0</b></span><span class="chip">Scooters finished <b id="hF">0</b></span><span class="chip">One cycle = <b>${+ct.toFixed(1)}</b> s</span>
+      <span class="ctrls">${[1, 2, 4].map((x) => `<button class="ghost spd ${x === 1 ? "sel" : ""}" data-k="${x}">${x}×</button>`).join("")}<button class="ghost" id="bSkip">Skip ⏭</button><button class="ghost" id="bReplay">Replay ↺</button></span></div>
+    <div class="linebox"><canvas id="line" aria-label="Animation of scooters moving down your assembly line one cycle at a time"></canvas></div>
+    <p class="small muted" style="margin:0 0 10px"><span class="swipe">Swipe the line sideways to see every station. </span>Every cycle, each station works on its scooter (colored part of the bar), then waits (striped part = idle time) until the whole line moves one step. The slowest station sets the pace, so all the striped time is paid for but produces nothing.</p>
+    ${UI.kpis([["Your stations", c.stations], ["Best possible", opt], ["Theoretical minimum", row.min], ["Your efficiency", (c.eff * 100).toFixed(1) + "%"], ["Best efficiency", (LINE.total / (opt * ct) * 100).toFixed(1) + "%"]])}
+    <div class="goal small">${c.stations === opt ? "🏆 You matched the best possible line." : `The best possible line uses ${opt} stations.`} ${opt > row.min ? ` Note that even the best line can't reach the theoretical minimum of ${row.min}. Precedence and the ${+ct.toFixed(0)} s limit force some idle time.` : ""} Total idle time: <b>${+c.idle.toFixed(1)} s</b> per scooter.</div>
+    <button class="gold" id="bN" style="margin-top:12px">${k + 1 >= P.demands.length ? "Finish →" : "Next round →"}</button></div>`;
+  const $ = (id) => document.getElementById(id);
+  anim = ScooterLine.mount($("line"), { stations, ct, onTick: (i) => { $("hC").textContent = Math.min(i.cycle + 1, i.total); $("hF").textContent = i.finished; } });
+  X.el.querySelectorAll(".spd").forEach((b) => b.onclick = () => { anim.setSpeed(+b.dataset.k); X.el.querySelectorAll(".spd").forEach((x) => x.classList.toggle("sel", x === b)); });
+  $("bSkip").onclick = () => anim.skip(); $("bReplay").onclick = () => anim.replay();
+  $("bN").onclick = route;
 }
 function reflect() {
   X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>

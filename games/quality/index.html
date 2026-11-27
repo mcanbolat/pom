@@ -3,22 +3,86 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cost of Quality — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .cls{display:grid;grid-template-columns:1fr 190px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
-  .cls.good select{border-color:var(--good);background:#eef8f1}.cls.bad select{border-color:var(--bad);background:#fbeceb}
-  input[type=range]{padding:0}
+  :root{--green:#1c6fc4;--green2:#1862ad;--gold:#ffd43b;--goldsoft:#fff6cc;--paper:#f3faff;--card:#ffffff;--ink:#1f2a36;--muted:#55636f;
+        --rule:#d6e6f2;--soft:#eaf5ff;--a:#1c6fc4;--b:#e8590c}
+  html{background:#fffdf2}
+  body{min-height:100vh;background:linear-gradient(180deg,#cfeeff 0,#f3faff 320px,#fffdf2 100%)}
+  h1,h2,.card h2{font-family:Fredoka,Fraunces,system-ui,sans-serif;font-weight:600}
+  .card h3{color:#1c6fc4}
+  .topbar{background:#1c6fc4;border-bottom:0;position:relative}
+  .topbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:repeating-linear-gradient(90deg,#ff6b6b 0 24px,#ffd43b 24px 48px,#51cf66 48px 72px,#4dabf7 72px 96px,#b197fc 96px 120px)}
+  .wrap{padding-top:26px}
+  .card{border:2px solid var(--rule);border-radius:18px;box-shadow:0 4px 0 #d6e6f2}
+  button{border-radius:999px;box-shadow:0 3px 0 rgba(31,42,54,.2)}
+  button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(31,42,54,.2)}
+  button.gold{background:var(--gold);color:var(--ink)}
+  button.ghost{background:#fff}
+  input,textarea,select{border-radius:12px}
+  .demo{border-radius:12px}
+  input[type=range]{padding:0;width:100%;accent-color:#1c6fc4;height:28px}
+  .hero{display:block;width:100%;height:clamp(100px,28vw,170px);border-radius:14px;margin:-4px 0 12px}
+  /* classification */
+  .tray{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;padding:10px;border:2px dashed var(--rule);border-radius:14px;background:#f8fcff}
+  .tcard{background:#fff;border:2px solid #cfe1ef;border-radius:12px;padding:8px 10px;font-size:13.5px;font-weight:600;cursor:grab;box-shadow:0 2px 0 #cfe1ef;user-select:none;max-width:100%}
+  .tcard.sel{border-color:#1c6fc4;box-shadow:0 0 0 3px #a5d8ff;transform:translateY(-2px)}
+  .tcard.good{border-color:#2f9e44;background:#ebfbee}.tcard.bad{border-color:#e03131;background:#fff5f5}
+  .bins{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+  @media (max-width:820px){.bins{grid-template-columns:1fr 1fr}}
+  .bin{border-radius:16px;padding:8px;min-height:150px;border:3px solid;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .12s}
+  .bin.hot{transform:scale(1.02)}
+  .bin .bh{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+  .bin .bh .e{font-size:22px}
+  .bin .bd{font-size:11.5px;color:var(--muted);margin-top:-4px}
+  .bin .tcard{font-size:12.5px;padding:6px 8px}
+  .c-prevention{border-color:#2f9e44;background:#ebfbee}.c-appraisal{border-color:#1c7ed6;background:#e7f5ff}
+  .c-internal{border-color:#f08c00;background:#fff4e6}.c-external{border-color:#e03131;background:#fff5f5}
+  /* scene */
+  .scenecard{padding:12px}
+  .scenebox{width:100%;border-radius:14px;overflow:hidden;border:2px solid #c5e3f6;line-height:0;background:#e7f6ff}
+  .scenebox canvas{display:block}
+  .weekhdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .ctl{display:flex;gap:6px}.ctl button{padding:6px 12px;font-size:13px}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:10px;font-size:13px}
+  .flow .n{background:#fff;border:2px solid var(--rule);border-radius:12px;padding:4px 9px;text-align:center;line-height:1.2}
+  .flow .n b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+  .flow .n.bad{border-color:#ffa8a8;background:#fff5f5}.flow .n.warn{border-color:#ffc078;background:#fff4e6}
+  .flow .ar{color:#8aa0b4;font-weight:800}
+  .jars{display:grid;grid-template-columns:repeat(4,1fr) 1.1fr;gap:8px;margin-top:12px;align-items:end}
+  @media (max-width:600px){.jars{grid-template-columns:repeat(4,1fr)}.jtotal{grid-column:1/-1}}
+  .jar{text-align:center}
+  .jarbody{position:relative;height:96px;margin:0 auto;width:min(84px,100%);border:3px solid #9fb6c8;border-top-width:8px;border-radius:12px 12px 20px 20px;background:rgba(255,255,255,.7);overflow:hidden}
+  .jarbody .fill{position:absolute;left:0;right:0;bottom:0;height:0;transition:height .25s linear}
+  .jarbody .fill::after{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:rgba(255,255,255,.45)}
+  .jarbody .coin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:20px}
+  .jl{font-size:12px;font-weight:700;margin-top:4px;line-height:1.2}
+  .jv{font-family:Fredoka,Inter,sans-serif;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+  .jtotal{background:#fff;border:2px dashed #9fb6c8;border-radius:14px;padding:10px;text-align:center}
+  .jtotal b{display:block;font-family:Fredoka,Inter,sans-serif;font-size:24px}
+  .catcards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media (max-width:600px){.catcards{grid-template-columns:1fr}}
+  .catcard{border:3px solid;border-radius:16px;padding:10px 12px}
+  .catcard .t{font-weight:800;font-size:15px}.catcard .c{font-weight:700;margin-top:4px}
+  .meter{height:12px;background:#e9ecef;border-radius:6px;overflow:hidden;margin:4px 0 2px}
+  .meter div{height:100%;background:linear-gradient(90deg,#69db7c,#2f9e44);border-radius:6px;transition:width .3s}
+  .sliderbox{background:#f8fcff;border:2px solid var(--rule);border-radius:14px;padding:10px 12px;margin-top:10px}
+  .sliderbox label{margin-top:0}
+  .lvl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+  .ratechips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+  .ratechips span{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fff;border:2px solid var(--rule)}
   .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0}
   .bar div{height:100%}
 </style>
@@ -27,21 +91,54 @@
 <div id="app"></div>
 <script>
 const P0 = QUAL.DEFAULTS, M = (x, d) => POM.money(x, d || 0);
-const COL = { prevention: "#00533e", appraisal: "#3b6fb6", internal: "#d08a00", external: "#b23a2b" };
-let X, rows, chart;
+const COL = { prevention: "#2f9e44", appraisal: "#1c7ed6", internal: "#f08c00", external: "#e03131" };
+const EMO = { prevention: "🛡️", appraisal: "🔍", internal: "🔧", external: "📦" };
+const HINT = { prevention: "stop defects before they happen", appraisal: "checking and testing", internal: "defects found before shipping", external: "defects found by customers" };
+const UPGR = [[3000, "“Do it right” poster"], [8000, "trained line workers"], [9000, "“Zero defects” poster"], [16000, "upgraded Toy-o-matic 2 machine"], [24000, "Quality Champions banner"]];
+let X, rows, chart, scene = null, speed = 1;
+const $id = (i) => document.getElementById(i);
+const HERO = `<svg class="hero" viewBox="0 0 600 180" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Sunny Toy Works factory">
+  <defs><linearGradient id="qs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74c0fc"/><stop offset="1" stop-color="#e7f5ff"/></linearGradient></defs>
+  <rect x="-1000" width="2600" height="180" fill="url(#qs)"/><circle cx="70" cy="44" r="36" fill="#ffd43b" opacity=".35"/><circle cx="70" cy="44" r="24" fill="#ffd43b"/>
+  <g fill="#fff"><ellipse cx="470" cy="34" rx="30" ry="11"/><ellipse cx="492" cy="27" rx="20" ry="11"/><ellipse cx="200" cy="26" rx="22" ry="8"/></g>
+  <rect x="-1000" y="150" width="2600" height="30" fill="#8ce99a"/><rect x="-1000" y="150" width="2600" height="4" fill="#69db7c"/><text x="-120" y="150" font-size="24">🌳</text><text x="680" y="150" font-size="24">🌲</text><text x="-60" y="150" font-size="18">🌻</text>
+  <path d="M130 150 V80 L170 56 V80 L210 56 V80 L250 56 V80 L290 56 V80 L330 56 V150 Z" fill="#ffe066"/>
+  <path d="M170 56 V80 M210 56 V80 M250 56 V80 M290 56 V80" stroke="#fab005" stroke-width="3"/>
+  <rect x="330" y="70" width="150" height="80" fill="#ff8787"/><rect x="430" y="30" width="22" height="44" fill="#ff6b6b"/><circle cx="441" cy="22" r="9" fill="#fff" opacity=".9"/><circle cx="452" cy="10" r="7" fill="#fff" opacity=".7"/>
+  <rect x="345" y="80" width="120" height="24" rx="12" fill="#fff"/><text x="405" y="97" text-anchor="middle" font-family="Fredoka,Inter,sans-serif" font-weight="700" font-size="13" fill="#1f2a36">SUNNY TOY WORKS</text>
+  ${[150, 200, 250].map((x) => `<rect x="${x}" y="96" width="34" height="28" rx="4" fill="#d0ebff" stroke="#fff" stroke-width="3"/>`).join("")}
+  <rect x="380" y="112" width="40" height="38" rx="4" fill="#4dabf7"/><rect x="300" y="138" width="200" height="8" rx="4" fill="#5c6f82"/>
+  <text x="315" y="137" font-size="15">🚗</text><text x="350" y="137" font-size="15">🧸</text><text x="430" y="137" font-size="15">🚂</text><text x="465" y="137" font-size="15">🪀</text>
+  <text x="520" y="150" font-size="26">🌳</text><text x="90" y="150" font-size="22">🌷</text><text x="108" y="150" font-size="22">🌼</text>
+</svg>`;
 
 POMGame.start({
-  game: "quality", chapter: "Ch. 6", topic: "Managing Quality", icon: "🔍", title: "Cost of Quality",
-  tagline: "Run the quality program of an electronics assembly plant. Spend on prevention and inspection, or pay for defects later.",
+  game: "quality", chapter: "Ch. 6", topic: "Managing Quality", icon: "🧸", title: "Cost of Quality",
+  tagline: "Run the quality program of a sunny toy-car factory. Spend on prevention and inspection, or pay for defects later.",
   defaults: P0,
   bots: () => ["SixSigmaSue", "DemingFan", "JuranJr", "KaizenKid"].map((n, i) => ({ nickname: n, summary: { score: 330000 + i * 30000, avg_pct: .08 + i * .01 } })),
   board: { label: "Total cost of quality", lowerBetter: true, fmt: (v) => M(v), cols: [["COQ % of sales", (s) => (s.avg_pct * 100).toFixed(1) + "%"]] },
   run(ctx) { X = ctx; rows = ctx.ev("month"); route(); },
-  results: (s) => UI.kpis([["Total cost of quality", M(s.score)], ["Avg COQ as % of sales", (s.avg_pct * 100).toFixed(1) + "%"],
+  results: (s) => `<div style="text-align:center;font-size:40px;line-height:1;margin:0 0 14px">🧸🚗🎉</div>` + UI.kpis([["Total cost of quality", M(s.score)], ["Avg COQ as % of sales", (s.avg_pct * 100).toFixed(1) + "%"],
     ["Defect rate: month 1 → last", (s.rate_first * 100).toFixed(1) + "% → " + (s.rate_last * 100).toFixed(1) + "%"], ["Defects that reached customers", POM.fmt(s.escaped)]]) +
     `<div class="goal small">Lower is better. Compare: inspecting every unit with no prevention cost <b>${M(s.bench_inspect)}</b>, and the best simple plan cost <b>${M(s.bench_best)}</b>. ` +
     `Deming's point: you can't inspect quality in; you have to build it in. Prevention takes time to pay off, so inspection buys time while prevention catches up.</div>`
 });
+// the shell's join card: add the factory illustration
+(function () { const j = document.querySelector("#gJoin h2"); if (j) j.insertAdjacentHTML("beforebegin", HERO); })();
+
+function stopScene() { if (scene) { scene.stop(); scene = null; } }
+function mountScene() {
+  stopScene();
+  const c = $id("scene"); if (!c || !window.ToyScene) return null;
+  scene = ToyScene(c, X.P); scene.setSpeed(speed); scene.start(); return scene;
+}
+function sceneCard(title) {
+  return `<div class="card scenecard"><div class="weekhdr" style="margin:0 2px 8px"><h2 style="margin:0" id="scTitle">${title}</h2>
+    <div class="ctl" id="animCtl" style="visibility:hidden"><button class="ghost" id="bSpeed">Speed ${speed}×</button><button class="ghost" id="bSkip">Skip ⏭</button></div></div>
+    <div class="scenebox"><canvas id="scene" role="img" aria-label="Animated toy factory: toys ride a conveyor through inspection to customers"></canvas></div>
+    <div id="sceneBelow"></div></div>`;
+}
 
 function route() {
   if (!X.ev("classify").length) return classify();
@@ -52,65 +149,98 @@ function route() {
 }
 const needQuiz = (r) => r.month <= X.P.quiz_months;
 
-// ---------- 1. classification warm-up ----------
+// ---------- 1. classification warm-up: tap (or drag) cards into four bins ----------
 function classify() {
-  const items = QUAL.ITEMS.map((it, i) => ({ ...it, i })).sort((a, b) => (a.i * 7919 % 11) - (b.i * 7919 % 11));
-  X.el.innerHTML = `<div class="card"><h2>Warm-up: the four costs of quality</h2>
-    <p class="small muted">Put each cost in its category (Heizer Ch. 6). You get one check, then the answers are shown.</p>
-    ${items.map((it) => `<div class="cls" id="c${it.i}"><span>${it.t}</span><select data-i="${it.i}"><option value="">Choose…</option>${Object.entries(QUAL.CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>`).join("")}
+  stopScene();
+  const order = QUAL.ITEMS.map((it, i) => ({ ...it, i })).sort((a, b) => (a.i * 7919 % 11) - (b.i * 7919 % 11));
+  const assign = {}; let sel = null, checked = false;
+  X.el.innerHTML = `<div class="card">${HERO}<h2>Warm-up: sort the costs into the four bins</h2>
+    <p class="small muted">Tap a card, then tap the bin it belongs in (on a computer you can also drag it). Tap a placed card to move it. You get one check, then the answers are shown.</p>
+    <div class="tray" id="tray" aria-label="Unsorted costs"></div>
+    <div class="bins">${Object.entries(QUAL.CATS).map(([k, v]) => `<div class="bin c-${k}" data-c="${k}" role="button" tabindex="0" aria-label="${v} bin"><div class="bh"><span class="e">${EMO[k]}</span>${v}</div><div class="bd">${HINT[k]}</div><div class="bc"></div></div>`).join("")}</div>
     <button id="bCls" style="margin-top:12px">Check</button> <span class="err" id="eCls"></span>
     <div id="clsNext" class="hidden" style="margin-top:12px"></div></div>`;
-  document.getElementById("bCls").onclick = async () => {
-    const sel = [...X.el.querySelectorAll("select")];
-    if (sel.some((s) => !s.value)) { document.getElementById("eCls").textContent = "Please classify every item."; return; }
+  const card = (it) => { const a = assign[it.i], ok = checked && a === it.c;
+    return `<div class="tcard ${a ? "placed" : ""} ${sel === it.i ? "sel" : ""} ${checked ? (ok ? "good" : "bad") : ""}" id="c${it.i}" data-i="${it.i}" draggable="${!checked}">${checked ? (ok ? "✔ " : "✘ ") : ""}${it.t}${checked && !ok ? ` <b class="small" style="color:var(--bad)">→ ${QUAL.CATS[it.c]}</b>` : ""}</div>`; };
+  const paint = () => {
+    $id("tray").innerHTML = order.filter((it) => !assign[it.i]).map(card).join("") || `<span class="small muted">All sorted! Press Check.</span>`;
+    X.el.querySelectorAll(".bin").forEach((b) => b.querySelector(".bc").innerHTML = order.filter((it) => assign[it.i] === b.dataset.c).map(card).join(""));
+    X.el.querySelectorAll(".tcard").forEach((c) => {
+      c.onclick = (e) => { e.stopPropagation(); if (checked) return; const i = +c.dataset.i;
+        if (sel != null && sel !== i && assign[i] && assign[sel] !== assign[i]) return put(assign[i]);   // tapped a bin's card: drop into that bin
+        sel = sel === i ? null : i; paint(); };
+      c.ondragstart = (e) => { e.dataTransfer.setData("text/plain", c.dataset.i); sel = +c.dataset.i; };
+    });
+  };
+  const put = (k) => { if (checked || sel == null) return; assign[sel] = k; sel = null; $id("eCls").textContent = ""; paint(); };
+  X.el.querySelectorAll(".bin").forEach((b) => {
+    b.onclick = () => put(b.dataset.c);
+    b.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); put(b.dataset.c); } };
+    b.ondragover = (e) => { e.preventDefault(); b.classList.add("hot"); };
+    b.ondragleave = () => b.classList.remove("hot");
+    b.ondrop = (e) => { e.preventDefault(); b.classList.remove("hot"); const i = e.dataTransfer.getData("text/plain"); if (i !== "") sel = +i; put(b.dataset.c); };
+  });
+  $id("tray").onclick = () => { if (!checked && sel != null && assign[sel]) { delete assign[sel]; sel = null; paint(); } };
+  paint();
+  $id("bCls").onclick = async () => {
+    if (Object.keys(assign).length < QUAL.ITEMS.length) { $id("eCls").textContent = "Please sort every card into a bin."; return; }
     const ans = {}; let ok = 0;
-    sel.forEach((s) => { const it = QUAL.ITEMS[+s.dataset.i], good = s.value === it.c; ok += good; ans[s.dataset.i] = s.value;
-      const row = document.getElementById("c" + s.dataset.i); row.classList.add(good ? "good" : "bad"); s.disabled = true;
-      if (!good) row.querySelector("span").innerHTML += ` <b class="small" style="color:var(--bad)">→ ${QUAL.CATS[it.c]}</b>`; });
-    document.getElementById("bCls").disabled = true;
-    try { await X.log(0, "classify", { correct: ok, n: sel.length, answers: ans }); } catch (e) { document.getElementById("eCls").textContent = e.message; return; }
-    const nx = document.getElementById("clsNext"); nx.classList.remove("hidden");
-    nx.innerHTML = `<div class="goal">You got <b>${ok} of ${sel.length}</b> right. Prevention and appraisal are costs you choose to spend. Internal and external failures are what you pay when you don't.</div>
+    QUAL.ITEMS.forEach((it, i) => { ans[i] = assign[i]; ok += assign[i] === it.c; });
+    $id("bCls").disabled = true;
+    try { await X.log(0, "classify", { correct: ok, n: QUAL.ITEMS.length, answers: ans }); } catch (e) { $id("eCls").textContent = e.message; $id("bCls").disabled = false; return; }
+    checked = true; sel = null; paint(); $id("bCls").classList.add("hidden");
+    const nx = $id("clsNext"); nx.classList.remove("hidden");
+    nx.innerHTML = `<div class="goal">You got <b>${ok} of ${QUAL.ITEMS.length}</b> right${ok === QUAL.ITEMS.length ? " 🎉" : ""}. Prevention and appraisal are costs you choose to spend. Internal and external failures are what you pay when you don't.</div>
       <button class="gold" id="bGo" style="margin-top:10px">Start running the plant →</button>`;
-    document.getElementById("bGo").onclick = brief;
+    $id("bGo").onclick = brief;
   };
 }
 function brief() {
   const P = X.P;
-  X.el.innerHTML = `<div class="card"><h2>Eagle Electronics: your quality program</h2>
-    <p>The plant assembles <b>${POM.fmt(P.units)} units a month</b> (selling price ${M(P.price)}). Right now about <b>${(P.d0 * 100).toFixed(0)}%</b> of units are defective. You run quality for <b>${P.months} months</b>. Your goal is the <b>lowest total cost of quality</b>.</p>
-    ${UI.table(["Cost", "What it is", "Cost"], [
-      ["Prevention", "Training, supplier programs, design reviews. It lowers the defect rate, but only gradually, and the effect carries over to later months.", `you choose: $0–${M(P.max_prev)}/month`],
-      ["Appraisal", `Inspecting finished units. Inspection catches ${Math.round(P.inspect_eff * 100)}% of the defects in the units it checks.`, `${M(P.inspect_cost, 2)} per unit inspected`],
-      ["Internal failure", "Rework or scrap for each defect caught before it ships", `${M(P.internal)} per defect`],
-      ["External failure", "Warranty, returns and lost customers for each defect that ships", `${M(P.external)} per defect`]])}
-    <button class="gold" id="bStart" style="margin-top:12px">Go to month 1 →</button></div>`;
-  document.getElementById("bStart").onclick = decide;
+  const cards = [["prevention", "Training, supplier programs, design reviews. It lowers the defect rate, but only gradually, and the effect carries over to later months.", `you choose: $0–${M(P.max_prev)}/month`],
+    ["appraisal", `Inspecting finished units. Inspection catches ${Math.round(P.inspect_eff * 100)}% of the defects in the units it checks.`, `${M(P.inspect_cost, 2)} per unit inspected`],
+    ["internal", "Rework or scrap for each defect caught before it ships", `${M(P.internal)} per defect`],
+    ["external", "Warranty, returns and lost customers for each defect that ships", `${M(P.external)} per defect`]];
+  X.el.innerHTML = `<div class="card">${HERO}<h2>Sunny Toy Works: your quality program</h2>
+    <p>The plant assembles <b>${POM.fmt(P.units)} toy cars a month</b> (selling price ${M(P.price)}). Right now about <b>${(P.d0 * 100).toFixed(0)}%</b> of units are defective. You run quality for <b>${P.months} months</b>. Your goal is the <b>lowest total cost of quality</b>.</p>
+    <div class="catcards">${cards.map(([k, what, cost]) => `<div class="catcard c-${k}"><div class="t">${EMO[k]} ${QUAL.CATS[k]}</div><div class="small">${what}</div><div class="c small">${cost}</div></div>`).join("")}</div>
+    <button class="gold" id="bStart" style="margin-top:14px">Go to month 1 →</button></div>`;
+  $id("bStart").onclick = decide;
 }
 
 // ---------- 2. monthly decision ----------
+function rateChips() {
+  return `<div class="ratechips">${rows.map((r) => `<span style="border-color:${r.rate > .05 ? "#ffa8a8" : r.rate > .025 ? "#ffc078" : "#8ce99a"}">M${r.month}: ${(r.rate * 100).toFixed(1)}%</span>`).join("") || `<span>Start: about ${(X.P.d0 * 100).toFixed(0)}%</span>`}</div>`;
+}
 function decide() {
-  const P = X.P, m = rows.length + 1, prev = rows[rows.length - 1] || { prevention: 0, inspect: 0 };
-  X.el.innerHTML = `<div class="grid2"><div class="card">
+  const P = X.P, m = rows.length + 1, prev = rows[rows.length - 1] || { prevention: 0, inspect: 0 }, Qprev = rows.length ? rows[rows.length - 1].Q : 0;
+  X.el.innerHTML = sceneCard(`Month ${m}: plan the line`) + `<div class="grid2"><div class="card">
     <h2>Month ${m} of ${P.months}</h2>
-    <label>Prevention spending this month: <b id="vPrev"></b></label><input type="range" id="sPrev" min="0" max="${P.max_prev}" step="1000" value="${prev.prevention}">
-    <label>Share of units inspected: <b id="vIns"></b></label><input type="range" id="sIns" min="0" max="100" step="25" value="${Math.round(prev.inspect * 100)}">
+    <div class="small"><b>Defect rate so far</b></div>${rateChips()}
+    <div class="sliderbox"><label>🛡️ Prevention spending this month: <b id="vPrev"></b></label><input type="range" id="sPrev" min="0" max="${P.max_prev}" step="1000" value="${prev.prevention}">
+      <div class="lvl"><span>Quality investment built up: <b id="vQ"></b></span><span id="vNext"></span></div><div class="meter"><div id="mQ"></div></div></div>
+    <div class="sliderbox"><label>🔍 Share of units inspected: <b id="vIns"></b></label><input type="range" id="sIns" min="0" max="100" step="25" value="${Math.round(prev.inspect * 100)}"></div>
     <p class="small muted" id="vInfo"></p>
-    <button id="bRun" class="full">Run month ${m}</button><div class="err" id="eRun"></div></div>
+    <button id="bRun" class="full" style="font-size:17px;padding:12px">Run month ${m} ▶</button><div class="err" id="eRun"></div></div>
     <div class="card"><h3>So far</h3>${history()}</div></div>`;
-  const upd = () => { const p = +sPrev.value, i = +sIns.value / 100;
+  const sPrev = $id("sPrev"), sIns = $id("sIns"), vPrev = $id("vPrev"), vIns = $id("vIns"), vInfo = $id("vInfo");
+  mountScene();
+  const upd = () => { const p = +sPrev.value, i = +sIns.value / 100, Q = P.carry * Qprev + p;
     vPrev.textContent = M(p); vIns.textContent = Math.round(i * 100) + "%";
-    vInfo.textContent = `Planned spending you control: ${M(p + Math.round(P.units * i * P.inspect_cost))} (prevention + inspection). Failure costs depend on how many defects you get.`; };
-  const sPrev = document.getElementById("sPrev"), sIns = document.getElementById("sIns"), vPrev = document.getElementById("vPrev"), vIns = document.getElementById("vIns"), vInfo = document.getElementById("vInfo");
+    vInfo.textContent = `Planned spending you control: ${M(p + Math.round(P.units * i * P.inspect_cost))} (prevention + inspection). Failure costs depend on how many defects you get.`;
+    const nx = UPGR.find(([q]) => Q < q);
+    $id("vQ").textContent = M(Q); $id("vNext").textContent = nx ? `next: ${nx[1]} at ${M(nx[0])}` : "all upgrades unlocked ⭐";
+    $id("mQ").style.width = Math.min(100, Q / 30000 * 100) + "%";
+    if (scene) scene.preview({ Q, inspect: i, rate: rows.length ? rows[rows.length - 1].rate : P.d0, month: m }); };
   sPrev.oninput = sIns.oninput = upd; upd(); drawChart();
   const t0 = performance.now();
-  document.getElementById("bRun").onclick = async () => {
-    const Qprev = rows.length ? rows[rows.length - 1].Q : 0, sh = QUAL.shocks(P)[m];
-    const r = { month: m, ...QUAL.month(P, { prevention: +sPrev.value, inspect: +sIns.value / 100 }, Qprev, sh), ms: Math.round(performance.now() - t0) };
+  $id("bRun").onclick = async () => {
+    const Qp = rows.length ? rows[rows.length - 1].Q : 0, sh = QUAL.shocks(P)[m];
+    const r = { month: m, ...QUAL.month(P, { prevention: +sPrev.value, inspect: +sIns.value / 100 }, Qp, sh), ms: Math.round(performance.now() - t0) };
     r.quiz_done = !needQuiz(r);
-    document.getElementById("bRun").disabled = true;
-    try { await X.log(m, "month", r); rows.push(r); result(r); }
-    catch (e) { document.getElementById("eRun").textContent = e.message; document.getElementById("bRun").disabled = false; }
+    $id("bRun").disabled = true;
+    try { await X.log(m, "month", r); rows.push(r); result(r, true); }
+    catch (e) { $id("eRun").textContent = e.message; $id("bRun").disabled = false; }
   };
 }
 
@@ -118,32 +248,63 @@ function decide() {
 function costTable(r) {
   const c = r.cost;
   return UI.table(["Category", "Calculation", "Cost"], [
-    ["Prevention", "your choice", M(c.prevention)],
-    ["Appraisal", `${POM.fmt(X.P.units * r.inspect)} units × ${M(X.P.inspect_cost, 2)}`, M(c.appraisal)],
-    ["Internal failure", `${POM.fmt(r.caught)} caught × ${M(X.P.internal)}`, M(c.internal)],
-    ["External failure", `${POM.fmt(r.escaped)} shipped × ${M(X.P.external)}`, M(c.external)],
+    [`${EMO.prevention} Prevention`, "your choice", M(c.prevention)],
+    [`${EMO.appraisal} Appraisal`, `${POM.fmt(X.P.units * r.inspect)} units × ${M(X.P.inspect_cost, 2)}`, M(c.appraisal)],
+    [`${EMO.internal} Internal failure`, `${POM.fmt(r.caught)} caught × ${M(X.P.internal)}`, M(c.internal)],
+    [`${EMO.external} External failure`, `${POM.fmt(r.escaped)} shipped × ${M(X.P.external)}`, M(c.external)],
     ["<b>Total cost of quality</b>", "", r.quiz_done ? `<b>${M(c.total)}</b>` : "?"]]);
 }
-function result(r) {
+function belowScene(r) {
+  return `<div class="flow" aria-label="Flow of units this month">
+      <span class="n">🏭 Made<b id="fMade">0</b></span><span class="ar">→</span><span class="n">🔍 Inspected<b id="fInsp">0</b></span><span class="ar">→</span>
+      <span class="n warn">🔧 Caught (rework)<b id="fCaught">0</b></span><span class="ar">→</span><span class="n">🚚 Shipped<b id="fShip">0</b></span><span class="ar">→</span>
+      <span class="n bad">↩ Returned by customers<b id="fRet">0</b></span></div>
+    <p class="small muted" style="margin:6px 2px 0">Each toy car on the belt stands for ${POM.fmt(X.P.units / (scene ? scene.ICONS : 40))} units; each box in the bins for ${scene ? scene.BIN_UNIT : 40} units. <span style="color:#c92a2a;font-weight:700">●!</span> = defective, <span style="color:#1c7ed6;font-weight:700">●✓</span> = inspected and passed.</p>
+    <div class="jars">${Object.keys(COL).map((k) => `<div class="jar"><div class="jarbody" style="border-color:${COL[k]}"><div class="fill" id="jf_${k}" style="background:${COL[k]}"></div><span class="coin">${EMO[k]}</span></div>
+      <div class="jl">${QUAL.CATS[k]}</div><div class="jv" id="jv_${k}">$0</div></div>`).join("")}
+      <div class="jtotal small">Total cost of quality<b id="jTot">${r.quiz_done ? M(r.coq) : "?"}</b><span class="muted" id="jTotNote">${r.quiz_done ? (r.pct_sales * 100).toFixed(1) + "% of sales" : "add up the jars below"}</span></div></div>`;
+}
+function onProg(r) {
+  const mx = Math.max(1, ...Object.keys(COL).map((k) => r.cost[k]));
+  return (p) => {
+    const set = (id, v) => { const e = $id(id); if (e) e.textContent = POM.fmt(v); };
+    set("fMade", p.made); set("fInsp", p.inspected); set("fCaught", p.caught); set("fShip", p.shipped); set("fRet", p.returned);
+    Object.keys(COL).forEach((k) => { const f = $id("jf_" + k), v = $id("jv_" + k); if (!f) return; f.style.height = (p.cost[k] / mx * 100) + "%"; v.textContent = M(p.cost[k]); });
+  };
+}
+function result(r, animate) {
   const P = X.P;
-  X.el.innerHTML = `<div class="grid2"><div class="card"><h2>Month ${r.month} results</h2>
+  X.el.innerHTML = sceneCard(animate ? `Month ${r.month}: the line is running…` : `Month ${r.month}: done`) + `<div class="grid2"><div class="card" id="resCard"><h2>Month ${r.month} results</h2>
     <p>Defect rate <b>${(r.rate * 100).toFixed(2)}%</b> → <b>${POM.fmt(r.defects)}</b> defective units. Inspection caught <b>${POM.fmt(r.caught)}</b>; <b>${POM.fmt(r.escaped)}</b> reached customers.</p>
-    ${costTable(r)}<div id="quiz" style="margin-top:12px"></div><div id="after"></div></div>
+    <div id="costT">${costTable(r)}</div><div id="quiz" style="margin-top:12px"></div><div id="after"></div></div>
     <div class="card"><h3>So far</h3>${history()}</div></div>`;
-  drawChart();
+  $id("sceneBelow").innerHTML = belowScene(r);
+  mountScene(); drawChart();
+  if (scene) {
+    if (animate) {
+      $id("animCtl").style.visibility = "visible"; const t0 = performance.now(); let skipped = false;
+      $id("bSpeed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $id("bSpeed").textContent = `Speed ${speed}×`; scene.setSpeed(speed); };
+      $id("bSkip").onclick = () => { skipped = true; scene.skip(); };
+      X.el.querySelector(".scenecard").scrollIntoView({ behavior: "smooth", block: "start" });
+      scene.playMonth(r, onProg(r), () => { const a = $id("animCtl"); if (a) a.style.visibility = "hidden"; const tt = $id("scTitle"); if (tt) tt.textContent = `Month ${r.month}: done`;
+        r.anim_skipped = skipped; r.anim_ms = Math.round(performance.now() - t0);
+        if (!r.quiz_done) setTimeout(() => { const c = $id("resCard"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }, 600); });
+    } else scene.showDone(r, onProg(r));
+  }
   const after = () => {
-    document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">Total cost of quality = ${M(r.coq)}, which is <b>${(r.pct_sales * 100).toFixed(1)}% of sales</b> (${M(P.units * P.price)}).</div>
+    $id("jTot").textContent = M(r.coq); $id("jTotNote").textContent = (r.pct_sales * 100).toFixed(1) + "% of sales";
+    $id("after").innerHTML = `<div class="goal small" style="margin-top:10px">Total cost of quality = ${M(r.coq)}, which is <b>${(r.pct_sales * 100).toFixed(1)}% of sales</b> (${M(P.units * P.price)}).</div>
       <button class="gold full" id="bNext" style="margin-top:10px">${r.month >= P.months ? "Finish →" : "Next month →"}</button>`;
-    document.getElementById("bNext").onclick = () => r.month >= P.months ? reflect() : decide();
+    $id("bNext").onclick = () => r.month >= P.months ? reflect() : decide();
   };
   if (r.quiz_done) return after();
-  document.getElementById("quiz").innerHTML = `<p class="small"><b>Your turn:</b> add up this month's costs.</p><div id="qq"></div>`;
-  UI.quiz(document.getElementById("qq"), [
+  $id("quiz").innerHTML = `<p class="small"><b>Your turn:</b> add up this month's costs (the four jars).</p><div id="qq"></div>`;
+  UI.quiz($id("qq"), [
     { key: "total", label: "Total cost of quality ($)", truth: r.coq, dec: 0, tol: 0.001 },
     { key: "pct", label: "COQ as % of sales (e.g. 12.5)", truth: r.pct_sales * 100, dec: 1, tol: 0.01 }], async (st) => {
       Object.assign(r, { quiz_done: true, total_tries: st.total.tries, total_ok: st.total.ok, pct_tries: st.pct.tries, pct_ok: st.pct.ok });
       try { await X.log(r.month, "month", r); } catch (e) {}
-      document.querySelector("#gMain table tr:last-child td:last-child").innerHTML = `<b>${M(r.coq)}</b>`; drawChart(); after();
+      $id("costT").querySelector("table tr:last-child td:last-child").innerHTML = `<b>${M(r.coq)}</b>`; drawChart(); after();
     });
 }
 function history() {
@@ -151,27 +312,28 @@ function history() {
     rows.map((r) => [r.month, M(r.prevention), Math.round(r.inspect * 100) + "%", (r.rate * 100).toFixed(1) + "%", r.quiz_done ? M(r.coq) : "?"])) : `<p class="small muted">No months yet.</p>`);
 }
 function drawChart() {
-  const el = document.getElementById("cHist"); if (!el) return;
+  const el = $id("cHist"); if (!el) return;
   const done = rows.filter((r) => r.quiz_done);
   if (chart) chart.destroy();
   chart = new Chart(el, { type: "bar", data: { labels: done.map((r) => "M" + r.month),
-    datasets: Object.keys(COL).map((k) => ({ label: QUAL.CATS[k], data: done.map((r) => r.cost[k]), backgroundColor: COL[k], stack: "c" })) },
-    options: { maintainAspectRatio: false, animation: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } }, scales: { y: { ticks: { callback: (v) => "$" + v / 1000 + "k" } } } } });
+    datasets: Object.keys(COL).map((k) => ({ label: QUAL.CATS[k], data: done.map((r) => r.cost[k]), backgroundColor: COL[k], borderRadius: 4, stack: "c" })) },
+    options: { maintainAspectRatio: false, animation: { duration: 500 }, plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } }, scales: { y: { suggestedMax: 50000, beginAtZero: true, ticks: { callback: (v) => "$" + v / 1000 + "k" } } } } });
 }
 
 // ---------- 4. reflection & finish ----------
 function reflect() {
-  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
+  stopScene();
+  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>🧸 Before you see the results</h2>
     <p>In one or two sentences: <b>how did you split your money between prevention and inspection over time, and why?</b></p>
     <textarea id="refl" rows="4" maxlength="1500"></textarea><button id="bFin" class="full" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div>`;
-  document.getElementById("bFin").onclick = async () => {
+  $id("bFin").onclick = async () => {
     const P = X.P, b = QUAL.benchmarks(P), bv = Object.values(b);
     const s = { score: rows.reduce((t, r) => t + r.coq, 0), avg_pct: rows.reduce((t, r) => t + r.pct_sales, 0) / rows.length,
       rate_first: rows[0].rate, rate_last: rows[rows.length - 1].rate, escaped: rows.reduce((t, r) => t + r.escaped, 0),
       total_prev: rows.reduce((t, r) => t + r.prevention, 0), avg_inspect: rows.reduce((t, r) => t + r.inspect, 0) / rows.length,
       classify: (X.ev("classify")[0] || {}).correct, bench_inspect: bv[0], bench_best: bv[2] };
-    try { await X.log(0, "reflection", { text: document.getElementById("refl").value.trim().slice(0, 1500) }); await X.finish(s); }
-    catch (e) { document.getElementById("eFin").textContent = e.message; }
+    try { await X.log(0, "reflection", { text: $id("refl").value.trim().slice(0, 1500) }); await X.finish(s); }
+    catch (e) { $id("eFin").textContent = e.message; }
   };
 }
 </script>

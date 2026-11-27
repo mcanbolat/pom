@@ -3,33 +3,67 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Find the Bottleneck — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:10px 0}
-  .st{flex:1;min-width:120px;border:2px solid var(--green);border-radius:10px;padding:8px;text-align:center;background:#fff;position:relative}
-  .st.bn{border-color:var(--bad);background:#fbeceb}
-  .st .nm{font-weight:700} .st .cp{font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:700}
-  .st .ut{height:6px;background:var(--soft);border-radius:3px;margin-top:6px;overflow:hidden}.st .ut div{height:100%;background:var(--green)}
-  .arrow{align-self:center;color:var(--muted);font-size:20px}
-  .step{display:inline-flex;align-items:center;gap:4px;margin-top:6px}.step button{padding:2px 9px}
-  .chk{display:flex;flex-wrap:wrap;gap:10px}.chk label{display:flex;gap:4px;align-items:center;margin:0;color:var(--ink);font-size:14px}.chk input{width:auto}
+  :root{--tomato:#e2452b;--tomato2:#b8301c;--sun:#ffc93c;--basil:#2f8a3e;--crust:#f3d9a4;--ink:#2e1f12;--muted:#6b5440;--rule:#f0dcb4;--soft:#fff3d6;--goldsoft:#fff1c9;--gold:#ffc93c;--good:#2f8a3e;--bad:#b8301c}
+  body{background:#fff8e8;background-image:radial-gradient(#ffe9b8 1.2px,transparent 1.3px);background-size:22px 22px}
+  h1,h2,.fred{font-family:Fredoka,"Baloo 2",Inter,sans-serif;letter-spacing:.2px}
+  .card h2{font-size:24px;color:var(--tomato2)}
+  .topbar{background:var(--tomato);border-bottom:5px solid var(--sun)}
+  .topbar .brand{font-family:Fredoka,Inter,sans-serif}
+  .card{border:2px solid var(--crust);border-radius:18px;box-shadow:0 4px 0 #f3d9a4}
+  button{background:var(--tomato);border-radius:12px;box-shadow:0 3px 0 var(--tomato2);transition:transform .08s}
+  button:hover{background:#ef5638} button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tomato2)}
+  button.gold{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 #d69e12} button.gold:hover{background:#ffd45c}
+  button.ghost{background:#fff;color:var(--ink);border:2px solid var(--crust);box-shadow:none}
+  .goal{border-left-color:var(--basil);background:#eefae6;color:var(--ink)}
+  .kpi{border:2px solid #f6e3b8;border-radius:14px;background:#fffdf6}.kpi .v{font-family:Fredoka,Inter,sans-serif;color:var(--ink)}
+  .awning{height:22px;margin:-18px -18px 12px;border-radius:16px 16px 0 0;background:repeating-linear-gradient(90deg,var(--tomato) 0 28px,#fff 28px 56px);position:relative}
+  .awning:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:10px;background:radial-gradient(circle at 14px 0,var(--tomato) 9px,transparent 10px) 0 0/56px 10px,radial-gradient(circle at 42px 0,#fff 9px,transparent 10px) 0 0/56px 10px}
+  .stage{border-radius:16px;overflow:hidden;border:3px solid var(--crust);background:#fff6e3;margin:6px 0 10px}
+  .stage canvas{display:block;width:100%}
+  .hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+  .chip{background:#fff;border:2px solid var(--crust);border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+  .chip b{font-family:Fredoka,Inter,sans-serif;font-size:18px}.chip.lost{border-color:#f2a493;color:var(--tomato2)}.chip.ok{border-color:#9ad08a;color:#1f6b2b}
+  .clockbar{flex:1;min-width:140px;height:10px;background:#fbe6b9;border-radius:6px;overflow:hidden}.clockbar div{height:100%;background:linear-gradient(90deg,var(--sun),var(--tomato));width:0}
+  .ctrls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.ctrls button{padding:6px 12px;font-size:13px}.ctrls .sel{background:var(--sun);color:var(--ink);box-shadow:0 3px 0 #d69e12}
+  .stations{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 12px}
+  @media (max-width:820px){.stations{grid-template-columns:repeat(2,1fr)}}
+  .sc{border:2px solid var(--crust);border-radius:14px;padding:9px 10px;background:#fffdf6;position:relative}
+  .sc.bn{border:3px dashed var(--tomato2);background:#fff1ec}
+  .sc .nm{font-weight:800;font-size:14px}.sc .sub{font-size:12px;color:var(--muted)}
+  .sc .tag{position:absolute;top:-10px;right:8px;background:var(--tomato2);color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:9px;letter-spacing:.5px}
+  .meter{position:relative;height:14px;background:#f6ead0;border-radius:8px;margin:20px 0 4px;overflow:visible}
+  .meter .fill{height:100%;border-radius:8px;transition:width .35s cubic-bezier(.3,1.4,.6,1)}
+  .meter .fill.okf{background:linear-gradient(90deg,#7ccf6b,#3fa34d)}.meter .fill.short{background:repeating-linear-gradient(45deg,#ff8a6a 0 6px,#e2452b 6px 12px)}
+  .meter .fill.busy{background:linear-gradient(90deg,#ffd45c,#ff8a3d)}.meter .fill.full{background:repeating-linear-gradient(45deg,#ff8a6a 0 6px,#e2452b 6px 12px)}
+  .meter .dem{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:2px}
+  .meter .dem span{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;white-space:nowrap;color:var(--ink)}
+  .capv{font-family:Fredoka,Inter,sans-serif;font-size:22px;font-weight:700;line-height:1.1}.capv small{font-size:12px;color:var(--muted);font-family:Inter}
+  .step{display:flex;align-items:center;gap:6px;margin-top:6px}.step button{padding:3px 12px;font-size:16px;line-height:1.2}.step b{min-width:24px;text-align:center}
+  .chk{display:flex;flex-wrap:wrap;gap:8px}.chk label{display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-size:14px;background:#fff;border:2px solid var(--crust);border-radius:999px;padding:5px 12px;cursor:pointer}.chk input{width:auto}
+  .chk label:has(input:checked){background:var(--sun);border-color:#d69e12}
+  .banner{display:inline-block;background:var(--tomato2);color:#fff;font-weight:700;border-radius:999px;padding:2px 10px;font-size:13px}
+  .pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  @media (max-width:520px){.chip{font-size:12px;padding:3px 9px}.chip b{font-size:16px}.hud{gap:5px}.ctrls button{padding:5px 9px}.ctrls .muted{display:none}.wrap{padding:12px 10px}.card{padding:14px 12px}.awning{margin:-14px -12px 12px}.card h2{font-size:21px}}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, rows, buy = {}, t0;
+let X, rows, buy = {}, t0, scene;
 const S = CAP.STATIONS, M = (v) => POM.money(v), f1 = (v) => (+v).toFixed(1).replace(/\.0$/, "");
 
 POMGame.start({
@@ -40,79 +74,108 @@ POMGame.start({
   board: { label: "Total profit", fmt: (v) => M(v), cols: [["Wasted investment", (s) => M(s.wasted)]] },
   run(ctx) { X = ctx; rows = ctx.ev("month"); route(); },
   results: (s) => UI.kpis([["Your total profit", M(s.score)], ["Bottleneck strategy", M(s.toc)], ["Final capacity", f1(s.final_cap) + " pizzas/hr"], ["Wasted investment", M(s.wasted)], ["Lost sales", POM.fmt(s.lost_units) + " pizzas"]]) +
-    `<div class="goal small">A process can't produce faster than its slowest step. Adding capacity anywhere else adds cost but no output. Once you fix one bottleneck, another step becomes the bottleneck, so you have to keep looking. Capacity beyond demand is wasted too. That is the theory of constraints: <b>identify</b> the constraint, <b>exploit</b> it, <b>subordinate</b> everything else to it, <b>elevate</b> it, and <b>repeat</b>.</div>`
+    `<div class="goal small">A process can't produce faster than its slowest step. Adding capacity anywhere else adds cost but no output. Once you fix one bottleneck, another step becomes the bottleneck, so you have to keep looking. Capacity beyond demand is wasted too. That is the theory of constraints: <b>identify</b> the constraint, <b>exploit</b> it, <b>subordinate</b> everything else to it, <b>elevate</b> it, and <b>repeat</b>.</div>`,
+  afterDone: () => PizzaScene.stop()
 });
 
 const servers = () => rows.length ? rows[rows.length - 1].servers : CAP.base();
 const cash = () => X.P.budget * (rows.length + 1) - rows.reduce((t, r) => t + r.spend, 0);
 function route() {
+  PizzaScene.stop();
   if (X.P.quiz && !X.ev("quiz").length) return quiz();
   if (rows.length >= X.P.months) return reflect();
   decide();
 }
-function flow(sv, last, showBN) {
-  const a = CAP.analyse(sv);
-  return `<div class="flow">${S.map((s, i) => `${i ? '<span class="arrow">→</span>' : ""}<div class="st ${showBN && a.bottleneck === s.id ? "bn" : ""}">
-    <div class="nm">${s.name}</div><div class="small muted">${s.min} min per pizza · ${sv[s.id]} ${s.unit}${sv[s.id] > 1 ? "s" : ""}</div>
-    ${showBN ? `<div class="cp">${f1(a.caps[i])}</div><div class="small muted">pizzas / hour</div>` : ""}
-    ${last ? `<div class="ut" title="utilization"><div style="width:${Math.min(100, last.util[i] * 100)}%"></div></div><div class="small">${Math.round(last.util[i] * 100)}% busy</div>` : ""}
-    ${showBN && buy ? `<div class="step"><button class="ghost" data-s="${s.id}" data-d="-1">−</button><b>+${buy[s.id] || 0}</b><button class="ghost" data-s="${s.id}" data-d="1">+</button></div><div class="small muted">${M(s.cost)} each</div>` : ""}
-  </div>`).join("")}</div>`;
+const stage = () => `<div class="stage"><canvas id="scene" aria-label="Animated pizza kitchen: five steps from dough to delivery"></canvas></div>`;
+const clock = (min) => { const h = 18 + Math.floor(min / 60), m = Math.floor(min % 60); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} pm`; };
+
+// station cards: capacity meters (decide) or utilization meters (results)
+function cards(sv, d, opt) {
+  const a = CAP.analyse(sv), scale = Math.max(d, ...a.caps) * 1.1;
+  return `<div class="stations">${S.map((s, i) => {
+    const bn = a.bottleneck === s.id, cap = a.caps[i], k = (opt.buy && buy[s.id]) || 0;
+    const meter = opt.util
+      ? `<div class="meter" title="utilization"><div class="fill ${opt.util[i] >= 0.995 ? "full" : "busy"}" style="width:${Math.min(100, opt.util[i] * 100)}%"></div></div>
+         <div class="small"><b>${Math.round(opt.util[i] * 100)}% busy</b>${opt.util[i] >= 0.995 ? " · maxed out" : ` · idle ${100 - Math.round(opt.util[i] * 100)}%`}</div>`
+      : `<div class="meter" title="capacity vs. demand"><div class="fill ${cap >= d - 1e-9 ? "okf" : "short"}" style="width:${cap / scale * 100}%"></div><div class="dem" style="left:${d / scale * 100}%"><span>demand ${d}</span></div></div>
+         <div class="small">${cap >= d - 1e-9 ? "✔ enough for demand" : `✘ short by ${f1(d - cap)}/hr`}</div>`;
+    return `<div class="sc ${bn ? "bn" : ""}">${bn ? '<span class="tag">BOTTLENECK</span>' : ""}<div class="nm">${i + 1}. ${s.name}</div>
+      <div class="sub">${s.min} min per pizza · ${sv[s.id]} ${s.unit}${sv[s.id] > 1 ? "s" : ""}${k ? ` <b style="color:var(--basil)">(+${k} new)</b>` : ""}</div>
+      <div class="capv">${f1(cap)} <small>pizzas/hr</small></div>${meter}
+      ${opt.buy ? `<div class="step"><button class="ghost" data-s="${s.id}" data-d="-1" aria-label="remove one ${s.unit}">−</button><b>+${k}</b><button class="ghost" data-s="${s.id}" data-d="1" aria-label="add one ${s.unit}">+</button></div><div class="small muted" style="margin-top:3px">${M(s.cost)} per ${s.unit}</div>` : ""}
+    </div>`; }).join("")}</div>`;
 }
 
 // ---------- 1. analyze the process ----------
 function quiz() {
   const a = CAP.analyse(CAP.base());
-  X.el.innerHTML = `<div class="card"><h2>Golden Eagle Pizza: analyze the process</h2>
-    <p>Every pizza goes through five steps in order. Some steps have several workers, ovens or drivers working in parallel.</p>${flow(CAP.base(), null, false)}
+  X.el.innerHTML = `<div class="card"><div class="awning"></div><h2>Golden Eagle Pizza: analyze the process</h2>
+    <p>Every pizza goes through five steps in order: <b>make dough → add toppings → bake → cut &amp; box → deliver</b>. Some steps have several workers, ovens or drivers working in parallel. Each label shows the minutes one pizza needs at that step and how many units work side by side.</p>${stage()}
     <p class="small"><span class="formula">Capacity of a step = (60 ÷ minutes per pizza) × number working in parallel</span> <span class="formula">Throughput time = total minutes one pizza spends in the process</span></p>
     <label>Which step is the bottleneck?</label><div class="chk">${S.map((s) => `<label><input type="radio" name="bn" value="${s.id}">${s.name}</label>`).join("")}</div>
     <div id="qq" style="margin-top:10px"></div><div id="after"></div></div>`;
+  scene = PizzaScene.mount(document.getElementById("scene"), { servers: CAP.base(), mode: "idle" });
   UI.quiz(document.getElementById("qq"), [{ key: "cap", label: "Process capacity (pizzas per hour)", truth: a.C, dec: 1, tol: 0.001 },
     { key: "bt", label: "Bottleneck time (minutes per pizza, 2 decimals)", truth: a.bottleneck_time, dec: 2, tol: 0.002 },
     { key: "tt", label: "Throughput time (minutes)", truth: a.throughput_time, dec: 0, tol: 0 }], async (st) => {
       const pick = (X.el.querySelector("input[name=bn]:checked") || {}).value, ok = pick === a.bottleneck;
       X.el.querySelectorAll("input[name=bn]").forEach((r) => r.disabled = true);
       try { await X.log(0, "quiz", { bn: pick, bn_ok: ok, cap_tries: st.cap.tries, cap_ok: st.cap.ok, bt_tries: st.bt.tries, bt_ok: st.bt.ok, tt_tries: st.tt.tries, tt_ok: st.tt.ok }); } catch (e) {}
-      document.getElementById("after").innerHTML = `<div class="goal small" style="margin-top:10px">${ok ? "✔" : "✘"} The bottleneck is <b>delivery</b>: 3 drivers × 60/20 = <b>${a.C} pizzas/hour</b>. Every other step can go faster, but pizzas pile up waiting for a driver. Bottleneck time = 20 ÷ 3 = ${a.bottleneck_time.toFixed(2)} min; throughput time = 4 + 3 + 12 + 2 + 20 = ${a.throughput_time} min.</div>
-        <button class="gold" id="bGo" style="margin-top:10px">Run the shop →</button>`;
+      scene = PizzaScene.mount(document.getElementById("scene"), { servers: CAP.base(), mode: "idle", caps: true, bn: a.bottleneck });
+      document.getElementById("after").innerHTML = `<div class="goal small pop" style="margin-top:10px">${ok ? "✔" : "✘"} The bottleneck is <b>delivery</b>: 3 drivers × 60/20 = <b>${a.C} pizzas/hour</b>. Every other step can go faster, but pizzas pile up waiting for a driver. Bottleneck time = 20 ÷ 3 = ${a.bottleneck_time.toFixed(2)} min; throughput time = 4 + 3 + 12 + 2 + 20 = ${a.throughput_time} min.</div>
+        <button class="gold" id="bGo" style="margin-top:10px">Open the shop →</button>`;
       document.getElementById("bGo").onclick = decide;
     });
 }
 
 // ---------- 2. monthly investment ----------
 function decide() {
-  const P = X.P, m = rows.length + 1, sv = servers(), d = CAP.demandAt(P, m), last = rows[rows.length - 1];
+  const P = X.P, m = rows.length + 1, sv = servers(), d = CAP.demandAt(P, m);
   const spend = S.reduce((t, s) => t + (buy[s.id] || 0) * s.cost, 0), after = { ...sv }; S.forEach((s) => after[s.id] += buy[s.id] || 0);
   const a2 = CAP.analyse(after);
   t0 = t0 || performance.now();
-  X.el.innerHTML = `<div class="card"><h2>Month ${m} of ${P.months}</h2>
-    <p>Demand this month: <b>${d} pizzas/hour</b>${m === P.grow_at ? ` <b style="color:var(--bad)">(up from ${P.demand1}: a new dorm opened!)</b>` : ""}. Each pizza earns <b>${M(P.margin)}</b>, and the shop is open ${P.hours} hours a month.
-    You have <b>${M(cash())}</b> to invest (${M(P.budget)} more arrives each month, and unspent money carries over).</p>
-    ${flow(sv, last, true)}
+  X.el.innerHTML = `<div class="card"><div class="awning"></div><h2>Month ${m} of ${P.months}: where do you add capacity?</h2>
+    <p>Demand this month: <b>${d} pizzas/hour</b>${m === P.grow_at ? ` <span class="banner">up from ${P.demand1}: a new dorm opened!</span>` : ""}. Each pizza earns <b>${M(P.margin)}</b>, and the shop is open ${P.hours} hours a month.
+    You have <b>${M(cash())}</b> to invest (${M(P.budget)} more arrives each month, and unspent money carries over). Tap <b>+</b> to hire a worker, add an oven or a driver.</p>
+    ${stage()}
+    ${cards(after, d, { buy: true })}
     ${UI.kpis([["Spending now", M(spend)], ["Capacity after buying", f1(a2.C) + "/hr"], ["Expected output", f1(Math.min(a2.C, d)) + "/hr"], ["Cash left", M(cash() - spend)]])}
-    <button id="bRun" class="full" ${spend > cash() ? "disabled" : ""}>Run month ${m}</button><div class="err" id="eRun">${spend > cash() ? "Not enough cash." : ""}</div></div>
-    ${rows.length ? `<div class="card"><h3>History</h3>${UI.table(["Month", "Bought", "Capacity", "Demand", "Output", "Bottleneck", "Profit"],
-      rows.map((r) => [r.month, Object.entries(r.buy).filter(([, k]) => k).map(([id, k]) => `${k}× ${S.find((s) => s.id === id).name.toLowerCase()}`).join(", ") || "–", f1(r.capacity), r.demand, f1(r.output), S.find((s) => s.id === r.bottleneck).name, M(r.profit)]))}</div>` : ""}`;
+    <button id="bRun" class="full gold" style="font-size:17px;padding:13px" ${spend > cash() ? "disabled" : ""}>Open the shop for month ${m} ▶</button><div class="err" id="eRun">${spend > cash() ? "Not enough cash." : ""}</div></div>
+    ${rows.length ? `<div class="card"><h3>History</h3><div class="scroll">${UI.table(["Month", "Bought", "Capacity", "Demand", "Output", "Bottleneck", "Profit"],
+      rows.map((r) => [r.month, Object.entries(r.buy).filter(([, k]) => k).map(([id, k]) => `${k}× ${S.find((s) => s.id === id).name.toLowerCase()}`).join(", ") || "–", f1(r.capacity), r.demand, f1(r.output), S.find((s) => s.id === r.bottleneck).name, M(r.profit)]))}</div></div>` : ""}`;
+  scene = PizzaScene.mount(document.getElementById("scene"), { servers: after, mode: "idle", caps: true, bn: a2.bottleneck, fresh: buy });
   X.el.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { buy[b.dataset.s] = Math.max(0, Math.min(5, (buy[b.dataset.s] || 0) + +b.dataset.d)); decide(); });
   document.getElementById("bRun").onclick = async () => {
     const r = { ...CAP.month(P, sv, buy, m), cash_before: cash(), ms: Math.round(performance.now() - t0) };
     document.getElementById("bRun").disabled = true;
-    try { await X.log(m, "month", r); rows.push(r); buy = {}; t0 = null; result(r); }
+    try { await X.log(m, "month", r); rows.push(r); buy = {}; t0 = null; PizzaScene.resetPops(); result(r); }
     catch (e) { document.getElementById("eRun").textContent = e.message; document.getElementById("bRun").disabled = false; }
   };
 }
 function result(r) {
   const bn = S.find((s) => s.id === r.bottleneck).name;
-  X.el.innerHTML = `<div class="card"><h2>Month ${r.month} results</h2>${flow(r.servers, r, false)}
+  X.el.innerHTML = `<div class="card"><div class="awning"></div><h2>Month ${r.month}: watch one busy hour</h2>
+    <div class="hud"><span class="chip">🕕 <span id="hClock">6:00 pm</span></span><div class="clockbar"><div id="hBar"></div></div></div>
+    <div class="hud"><span class="chip ok">Delivered <b id="hDel">0</b></span><span class="chip lost">Turned away <b id="hLost">0</b></span><span class="chip">Pizzas in the shop <b id="hWip">0</b></span>
+      <span class="ctrls" style="margin-left:auto"><span class="small muted">Speed</span>${[1, 2, 4].map((k) => `<button class="ghost spd ${k === 1 ? "sel" : ""}" data-k="${k}">${k}×</button>`).join("")}<button class="ghost" id="bSkip">Skip ⏭</button><button class="ghost" id="bReplay">Replay ↺</button></span></div>
+    ${stage()}
+    <p class="small muted" style="margin:0 0 8px">Orders come in at ${r.demand} an hour. When too many pizzas are already waiting, new customers give up and walk away (lost sales). Sleeping workers (z z) are idle; a green ring shows a pizza being worked on.</p>
+    ${cards(r.servers, r.demand, { util: r.util })}
     ${UI.kpis([["Output", f1(r.output) + "/hr"], ["Demand", r.demand + "/hr"], ["Lost sales", f1(r.lost) + "/hr"], ["Profit this month", M(r.profit)]])}
-    <div class="goal small">${r.lost > 0 ? `You turned away ${f1(r.lost)} pizzas an hour. The bottleneck was <b>${bn}</b>.` : `You met all demand. Capacity (${f1(r.capacity)}/hr) was at least as high as demand.`}
+    <div class="goal small">${r.lost > 0 ? `You turned away ${f1(r.lost)} pizzas an hour. The bottleneck was <b>${bn}</b>: see the pile of pizzas waiting in front of it.` : `You met all demand. Capacity (${f1(r.capacity)}/hr) was at least as high as demand.`}
     ${r.wasted ? ` <b style="color:var(--bad)">${M(r.wasted)} of your spending did not raise output this month.</b>` : ""} The bars show how busy each step was. The bottleneck is the step closest to 100%.</div>
-    <button class="gold full" id="bN" style="margin-top:10px">${r.month >= X.P.months ? "Finish →" : "Next month →"}</button></div>`;
-  document.getElementById("bN").onclick = route;
+    <button class="gold full" id="bN" style="margin-top:12px">${r.month >= X.P.months ? "Finish →" : "Next month →"}</button></div>`;
+  const $ = (id) => document.getElementById(id);
+  scene = PizzaScene.mount($("scene"), { servers: r.servers, mode: "run", demand: r.demand, caps: true, bn: r.bottleneck,
+    onTick: (s) => { $("hClock").textContent = clock(s.t); $("hBar").style.width = (s.t / 60 * 100) + "%"; $("hDel").textContent = s.delivered; $("hLost").textContent = s.lost; $("hWip").textContent = s.wip; },
+    onEnd: () => { $("hClock").textContent = "7:00 pm · hour done"; } });
+  X.el.querySelectorAll(".spd").forEach((b) => b.onclick = () => { scene.setSpeed(+b.dataset.k); X.el.querySelectorAll(".spd").forEach((x) => x.classList.toggle("sel", x === b)); });
+  $("bSkip").onclick = () => scene.skip();
+  $("bReplay").onclick = () => scene.replay();
+  $("bN").onclick = route;
 }
 function reflect() {
-  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
+  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><div class="awning"></div><h2>Before you see the results</h2>
     <p>How did you decide where to invest each month?</p><textarea id="refl" rows="4" maxlength="1500"></textarea>
     <button id="bFin" class="full" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div>`;
   document.getElementById("bFin").onclick = async () => {

@@ -3,28 +3,52 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Product Mix Puzzle — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .big{font-size:20px;font-weight:700;width:110px;text-align:center}
+  :root{--pink:#c2185b;--pink2:#ff5d8f;--teal:#14a89a;--sunny:#ffc93c;--plum:#3d2352}
+  body{background:#fff7fb linear-gradient(180deg,#ffeef6 0,#fff7fb 300px) no-repeat}
+  .topbar{background:linear-gradient(90deg,#ff9cc2,#ffd166);border-bottom:4px solid var(--teal)}
+  .topbar .brand,.topbar .who{color:var(--plum)}.topbar .brand small{opacity:.85}
+  .card{border:1px solid #ffd1e3;border-radius:18px;box-shadow:0 6px 18px rgba(255,93,143,.12)}
+  .card h2{color:#8e1550}.card h3{color:#a3245a}
+  button{background:var(--pink);border-radius:999px}button:hover{background:#9c1248}
+  button.gold{background:var(--sunny);color:var(--plum)}button.gold:hover{background:#ffb820}
+  button.ghost{background:#fff;color:var(--plum);border:2px solid #ffc7dc}button.ghost:hover{background:#fff0f6}
+  .goal{border-left-color:var(--teal);background:#e6f7f5}
+  .kpi{border-color:#ffd1e3;border-radius:14px}.kpi .v{color:var(--pink)}
+  .big{font-size:22px;font-weight:800;width:110px;text-align:center;border:2px solid #ffc7dc;border-radius:14px;color:var(--plum)}
   .use{display:grid;grid-template-columns:90px 1fr 110px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
   .use .bar{height:16px;background:var(--soft);border-radius:4px;overflow:hidden}.use .bar div{height:100%}
+  .hero{position:relative;border-radius:18px;overflow:hidden;margin-bottom:16px;padding:30px 20px 16px;color:var(--plum);border:1px solid #ffc7dc;
+    background:linear-gradient(180deg,#fff0f7 0,#ffe3ef 100%)}
+  .hero:before{content:"";position:absolute;left:0;right:0;top:0;height:18px;background:conic-gradient(from 135deg at 50% 0,#ff5d8f 0 90deg,transparent 0) 0 0/32px 18px repeat-x,conic-gradient(from 135deg at 50% 0,#14a89a 0 90deg,transparent 0) 16px 0/32px 18px repeat-x}
+  .hero .t{font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:700;color:#8e1550}
+  .hero .s{font-size:14px;max-width:640px}
+  .hero .g{position:absolute;right:16px;bottom:8px;font-size:30px;opacity:.9;letter-spacing:4px}
+  @media (max-width:600px){.hero .g{display:none}}
+  .plan{display:grid;grid-template-columns:1fr 1.1fr;grid-template-areas:"a b" "c b";gap:16px;align-items:start}
+  .plan>.a{grid-area:a}.plan>.b{grid-area:b}.plan>.c{grid-area:c}
+  @media (max-width:820px){.plan{grid-template-columns:1fr;grid-template-areas:"a" "b" "c"}}
+  .plan .card{margin-bottom:0}
+  .lbH{color:#0b6f66;font-weight:800}.lbJ{color:#b8285a;font-weight:800}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, tries, chart, t0;
+let X, tries, chart, t0, ws, justTried = false;
 const C = LP.CONS, M = (v) => POM.money(v);
 
 POMGame.start({
@@ -39,6 +63,7 @@ POMGame.start({
 });
 
 function route() {
+  if (ws) { ws.stop(); ws = null; }
   if (tries.filter((t) => t.final).length === 0 && tries.length < X.P.tries) return explore();
   if (X.P.quiz && !X.ev("graph").length) return graph();
   reflect();
@@ -56,28 +81,37 @@ function problem() {
 // ---------- 1. explore with intuition (no graph yet) ----------
 function explore() {
   const P = X.P, left = P.tries - tries.length, best = tries.filter((t) => t.feasible).sort((a, b) => b.profit - a.profit)[0];
-  t0 = t0 || performance.now();
-  X.el.innerHTML = `<div class="grid2"><div class="card"><h2>Plan this week's production</h2>${problem()}
+  t0 = t0 || performance.now(); if (ws) ws.stop();
+  X.el.innerHTML = hero("Welcome to the workshop! Fabric is cut, sewn and finished here every week. Plan how many hoodies and jackets to make: fill the time tanks without overflowing them, and ring up as much profit as you can.") +
+    `<div class="plan"><div class="card a"><h2>Plan this week's production</h2>${problem()}
     <p class="small">You have <b>${left}</b> ${left === 1 ? "try" : "tries"} left. Each try shows whether the plan fits and what it earns. Your score is your best feasible plan.</p>
-    <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div><label>Hoodies</label><input id="x" class="big" inputmode="decimal" value="${tries.length ? tries[tries.length - 1].x : ""}"></div>
-      <div><label>Jackets</label><input id="y" class="big" inputmode="decimal" value="${tries.length ? tries[tries.length - 1].y : ""}"></div><button id="bT">Try this plan</button></div>
-    <div id="live" style="margin-top:10px"></div><div class="err" id="eT"></div></div>
-    <div class="card"><h3>Your tries</h3>${tries.length ? UI.table(["#", "Hoodies", "Jackets", "Fits?", "Profit"], tries.map((t, i) => [i + 1, t.x, t.y, t.feasible ? "✔" : `<span style="color:var(--bad)">✘ ${t.violated.map((v) => C.find((c) => c.id === v).name.toLowerCase()).join(", ")}</span>`, t.feasible ? M(t.profit) : "–"])) : `<p class="small muted">No tries yet. What's your first instinct?</p>`}
+    <div style="display:flex;gap:12px;align-items:end;flex-wrap:wrap"><div><label for="x" class="lbH">Hoodies</label><input id="x" class="big" inputmode="decimal" value="${tries.length ? tries[tries.length - 1].x : ""}"></div>
+      <div><label for="y" class="lbJ">Jackets</label><input id="y" class="big" inputmode="decimal" value="${tries.length ? tries[tries.length - 1].y : ""}"></div>${left > 0 ? `<button id="bT">Try this plan</button>` : ""}</div>
+    ${left > 0 ? "" : `<div class="goal small" style="margin-top:10px">That was your last try. Watch the workshop, then move on to the graphical method.</div><button class="gold" id="bOn" style="margin-top:10px">Solve it with the graph →</button>`}
+    <div class="err" id="eT"></div></div>
+    <div class="card b"><h3>The workshop</h3><div id="ws"></div><p class="small muted" style="margin:8px 0 0">Typing a plan previews it; trying it runs the week.</p></div>
+    <div class="card c"><h3>Your tries</h3>${tries.length ? UI.table(["#", "Hoodies", "Jackets", "Fits?", "Profit"], tries.map((t, i) => [i + 1, t.x, t.y, t.feasible ? "✔" : `<span style="color:var(--bad)">✘ ${t.violated.map((v) => C.find((c) => c.id === v).name.toLowerCase()).join(", ")}</span>`, t.feasible ? M(t.profit) : "–"])) : `<p class="small muted">No tries yet. What's your first instinct?</p>`}
       ${best ? `<div class="goal small" style="margin-top:8px">Best so far: <b>${M(best.profit)}</b> (${best.x} hoodies, ${best.y} jackets).</div>` : ""}
-      ${tries.length ? `<button class="ghost" id="bStop" style="margin-top:10px">I'm happy with my best plan →</button>` : ""}</div></div>`;
-  const live = () => { const x = +document.getElementById("x").value || 0, y = +document.getElementById("y").value || 0; document.getElementById("live").innerHTML = usage(x, y); };
-  ["x", "y"].forEach((id) => document.getElementById(id).oninput = live); live();
+      ${tries.length && left > 0 ? `<button class="ghost" id="bStop" style="margin-top:10px">I'm happy with my best plan →</button>` : ""}</div></div>`;
+  ws = Workshop(document.getElementById("ws"), P, C);
+  const num = (id) => { const v = parseFloat(document.getElementById(id).value); return isFinite(v) && v >= 0 ? v : 0; };
+  const live = () => ws.preview(num("x"), num("y"));
+  ["x", "y"].forEach((id) => document.getElementById(id).oninput = live);
+  if (justTried && tries.length) ws.result(tries[tries.length - 1], best); else live();
+  justTried = false;
+  if (left <= 0) { ["x", "y"].forEach((id) => document.getElementById(id).disabled = true); document.getElementById("bOn").onclick = route; return; }
   document.getElementById("bT").onclick = async () => {
     const x = +document.getElementById("x").value, y = +document.getElementById("y").value;
     if (!isFinite(x) || !isFinite(y) || x < 0 || y < 0 || document.getElementById("x").value === "" || document.getElementById("y").value === "") { document.getElementById("eT").textContent = "Enter two numbers of zero or more."; return; }
     const c = LP.check(x, y), t = { n: tries.length + 1, x, y, feasible: c.feasible, violated: c.violated, profit: LP.profit(P, x, y), ms: Math.round(performance.now() - t0) };
     if (tries.length + 1 >= P.tries) t.final = true;
     document.getElementById("bT").disabled = true;
-    try { await X.log(t.n, "try", t); tries.push(t); route(); } catch (e) { document.getElementById("eT").textContent = e.message; document.getElementById("bT").disabled = false; }
+    try { await X.log(t.n, "try", t); tries.push(t); justTried = true; if (t.final) explore(); else route(); } catch (e) { document.getElementById("eT").textContent = e.message; document.getElementById("bT").disabled = false; }
   };
   const stop = document.getElementById("bStop");
   if (stop) stop.onclick = async () => { const last = { ...tries[tries.length - 1], final: true }; try { await X.log(last.n, "try", last); tries[tries.length - 1] = last; route(); } catch (e) {} };
 }
+function hero(sub) { return `<div class="hero"><div class="t">🧵 Golden Eagle Apparel workshop</div><div class="s">${sub}</div><div class="g" aria-hidden="true">✂️🪡🧥</div></div>`; }
 
 // ---------- 2. graphical method ----------
 function drawGraph(el, showOpt) {

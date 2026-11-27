@@ -3,38 +3,92 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bakery Productivity Challenge — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .stepper{display:flex;align-items:center;gap:8px}
-  .stepper button{width:40px;padding:8px 0;font-size:18px}
-  .stepper input{width:70px;text-align:center;font-size:18px;font-weight:700}
-  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--rule);border-radius:10px;margin-top:8px;cursor:pointer;background:#fff}
-  .opt input{width:auto;margin-top:4px}
-  .opt.on{border-color:var(--green);background:var(--soft)}
-  .opt.dis{opacity:.55;cursor:default}
-  .opt b{display:block}
-  .opt span{font-size:13px;color:var(--muted)}
+  :root{--green:#a9501a;--green2:#8c4113;--gold:#ffcf5a;--goldsoft:#fff3d1;--paper:#fff8ee;--card:#fffdf9;--ink:#3d2618;--muted:#75553f;
+        --rule:#f0dcc4;--soft:#fff1e0;--a:#a9501a;--b:#23805f;--pink:#f48fa6;--mint:#9fd8c4;--crust:#c9772f}
+  body{background:radial-gradient(circle at 12% 8%,rgba(255,255,255,.9) 0 2px,transparent 3px) 0 0/46px 46px,
+       radial-gradient(circle at 70% 60%,rgba(255,255,255,.75) 0 1.5px,transparent 2.5px) 0 0/38px 38px,
+       linear-gradient(180deg,#ffeccf 0,#fff8ee 340px)}
+  h1,h2,.card h2{font-family:"Fredoka","Fraunces",system-ui,sans-serif;font-weight:600;color:var(--ink)}
+  .card h3{color:var(--crust)}
+  .topbar{background:#a9501a;border-bottom:0;position:relative}
+  .topbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;
+    background:repeating-linear-gradient(90deg,var(--pink) 0 20px,#fff6ea 20px 40px);
+    -webkit-mask:radial-gradient(circle at 10px 4px,#000 9.5px,transparent 10px) 0 0/20px 14px;mask:radial-gradient(circle at 10px 4px,#000 9.5px,transparent 10px) 0 0/20px 14px}
+  .wrap{padding-top:28px}
+  .card{border:2px solid var(--rule);border-radius:18px;box-shadow:0 4px 0 #f1dcc2}
+  button{border-radius:999px;box-shadow:0 3px 0 rgba(61,38,24,.22)}
+  button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 rgba(61,38,24,.22)}
+  button.gold{background:var(--gold);color:var(--ink)}
+  button.ghost{background:#fff}
+  input,textarea{border-radius:12px}
+  .demo{border-radius:12px}
+  .hero{display:block;width:100%;height:clamp(100px,30vw,180px);border-radius:14px;margin:-4px 0 12px}
+  .stepper{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .stepper button{width:42px;height:42px;padding:0;font-size:22px;line-height:1;background:#fff;color:var(--ink);border:2px solid var(--rule)}
+  .stepper input{width:64px;text-align:center;font-size:20px;font-weight:700}
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+  @media (max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{display:flex;flex-direction:column;gap:2px;padding:10px;border:2px solid var(--rule);border-radius:14px;cursor:pointer;background:#fff;position:relative;transition:transform .15s,background .15s}
+  @media (max-width:520px){.opt{flex-direction:row;align-items:center;gap:10px}}
+  .opt .ic{font-size:28px;line-height:1}
+  .opt input{position:absolute;top:10px;right:10px;width:20px;height:20px;margin:0;accent-color:var(--green)}
+  .opt.on{border-color:var(--b);background:#e9f8f1;transform:translateY(-2px)}
+  .opt.dis{opacity:.6;cursor:default}
+  .opt b{display:block;padding-right:22px}
+  .opt span{font-size:12.5px;color:var(--muted)}
   .quiz{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
   @media (max-width:600px){.quiz{grid-template-columns:1fr}}
-  .qbox{border:1px dashed var(--rule);border-radius:10px;padding:10px}
-  .qbox.good{border:1px solid var(--good);background:#eef8f1}
-  .qbox.shown{border:1px solid var(--b);background:var(--goldsoft)}
-  .goal{border-left:5px solid var(--gold);background:var(--goldsoft);padding:10px 14px;border-radius:8px}
-  .weekhdr{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px}
+  .qbox{border:2px dashed var(--rule);border-radius:14px;padding:10px;background:#fff}
+  .qbox.good{border:2px solid var(--good);background:#eef8f1}
+  .qbox.shown{border:2px solid var(--b);background:var(--goldsoft)}
+  .goal{border-left:6px solid var(--gold);background:var(--goldsoft);padding:10px 14px;border-radius:12px}
+  .weekhdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
   .hl{background:var(--goldsoft)}
   #hist td,#hist th{font-size:13px;white-space:nowrap}
   .scroll{overflow-x:auto}
-  .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--soft);padding:6px 10px;border-radius:6px;display:inline-block}
+  .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--soft);padding:6px 10px;border-radius:8px;display:inline-block}
+  /* bakery floor */
+  .scenecard{padding:12px 12px 10px}
+  .scenebox{width:100%;border-radius:14px;overflow:hidden;border:2px solid #f3d4ae;background:#fff4dd;line-height:0}
+  .scenebox canvas{display:block}
+  .ctl{display:flex;gap:6px;align-items:center}
+  .ctl button{padding:6px 12px;font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:var(--muted)}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--rule);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+  /* gauges */
+  .gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 12px}
+  .gauge{position:relative;border:2px solid var(--rule);border-radius:16px;padding:8px 8px 10px;text-align:center;background:#fff}
+  .gauge.bonus{border-color:#f0b429;background:#fffaf0;box-shadow:0 0 0 3px #ffe9a8}
+  .gauge .rib{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--ink);font-size:11px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+  .gauge svg{width:100%;max-width:210px;height:auto;display:block;margin:4px auto 0}
+  .gauge .needle{transition:transform 1.3s cubic-bezier(.34,1.45,.5,1);transform-origin:100px 100px}
+  .gauge .gv{font-family:Fredoka,Inter,sans-serif;font-size:28px;font-weight:700;line-height:1.1}
+  .gauge .gk{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .gauge .gd{font-size:12.5px;min-height:18px}
+  .up{color:#1f7a4b;font-weight:700}.down{color:#b23a2b;font-weight:700}
+  .receipt{background:#fff;border:2px dashed #e7cfae;border-radius:12px;padding:6px 10px}
+  .receipt table{width:100%}
+  .receipt td{padding:3px 4px;border-bottom:1px dotted #f0dcc4;font-size:13.5px}
+  .receipt td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .receipt tr.total td{border-top:2px solid var(--ink);font-weight:700}
+  .bottleneck{display:inline-block;margin-top:4px;background:#fff0ee;color:#9c2416;border:2px solid #f3b4aa;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+  .done-hero{text-align:center}
+  .done-hero .big{font-size:44px;line-height:1}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+  .pop{animation:pop .5s ease-out both}
 </style>
 </head>
 <body>
@@ -43,20 +97,22 @@
   <div id="demoBanner" class="demo hidden">Demo mode: nothing is saved. <a href="#" id="demoReset">Start over</a></div>
 
   <!-- 1. Join -->
-  <section id="sJoin" class="card hidden" style="max-width:460px;margin:30px auto">
+  <section id="sJoin" class="card hidden" style="max-width:480px;margin:24px auto">
+    <div class="heroSlot"></div>
     <h2>🍞 Bakery Productivity Challenge</h2>
     <p class="muted small">You manage a small bakery for a few weeks. Each week you decide how to staff and equip it, then you work out how productive it was.</p>
     <label for="code">Session code</label><input id="code" autocomplete="off" placeholder="e.g. BAKE1" style="text-transform:uppercase">
     <label for="nick">Nickname (shown on the leaderboard)</label><input id="nick" maxlength="40" autocomplete="off">
     <label for="ref">Student ID or name (optional, only your instructor sees this)</label><input id="ref" maxlength="60" autocomplete="off">
-    <button id="btnJoin" class="full" style="margin-top:14px">Join</button>
+    <button id="btnJoin" class="full" style="margin-top:14px">Open the bakery 🥐</button>
     <div class="err" id="joinErr"></div>
   </section>
 
   <!-- 2. Briefing -->
   <section id="sBrief" class="hidden">
     <div class="card">
-      <h2>Welcome to Golden Eagle Bakery, <span id="bNick"></span></h2>
+      <div class="heroSlot"></div>
+      <h2>Welcome to Golden Eagle Bakery, <span id="bNick"></span>!</h2>
       <p>You are the new operations manager. You will run the bakery for <b id="bWeeks"></b> weeks. Every loaf you bake sells for <b id="bPrice"></b>.</p>
       <div class="goal" id="bGoal"></div>
     </div>
@@ -64,18 +120,18 @@
       <div class="card">
         <h3>How the bakery works</h3>
         <ul class="small" style="padding-left:18px;margin:0">
-          <li>Each baker works <b id="bHours"></b> hours a week at <b id="bWage"></b>/hour and bakes about <b id="bRate"></b> loaves per hour.</li>
-          <li>Each oven can bake at most <b id="bCap"></b> loaves a week. If bakers could make more, the ovens become the bottleneck.</li>
-          <li>Materials (flour, yeast…) cost <b id="bMat"></b> per loaf.</li>
-          <li>Kitchen efficiency changes a little each week (sick days, broken equipment…), which is the same for everyone.</li>
+          <li>👩‍🍳 Each baker works <b id="bHours"></b> hours a week at <b id="bWage"></b>/hour and bakes about <b id="bRate"></b> loaves per hour.</li>
+          <li>🔥 Each oven can bake at most <b id="bCap"></b> loaves a week. If bakers could make more, the ovens become the bottleneck.</li>
+          <li>🌾 Materials (flour, yeast…) cost <b id="bMat"></b> per loaf.</li>
+          <li>🎲 Kitchen efficiency changes a little each week (sick days, broken equipment…), which is the same for everyone.</li>
         </ul>
         <h3 style="margin-top:14px">Options each week</h3>
-        <table class="small" id="bOpts"></table>
+        <div class="scroll"><table class="small" id="bOpts"></table></div>
       </div>
       <div class="card">
         <h3>Last week (before you arrived)</h3>
         <p class="small muted">5 bakers, 1 oven, no equipment</p>
-        <table id="bBase"></table>
+        <div class="receipt"><table id="bBase"></table></div>
         <p class="small" style="margin-top:10px">
           <span class="formula">Revenue = loaves × price</span><br>
           <span class="formula" style="margin-top:4px">Labor productivity = revenue ÷ labor $</span><br>
@@ -89,28 +145,38 @@
   <!-- 3. Play -->
   <section id="sPlay" class="hidden">
     <div class="goal small" id="pGoal" style="margin-bottom:14px"></div>
+    <div class="card scenecard" id="sceneCard">
+      <div class="weekhdr" style="margin:0 2px 8px"><h2 style="margin:0" id="sceneTitle">The bakery floor</h2>
+        <div class="ctl" id="animCtl" style="visibility:hidden"><button class="ghost" id="btnSpeed" title="Change animation speed">Speed 1×</button><button class="ghost" id="btnSkip">Skip ⏭</button></div></div>
+      <div class="scenebox"><canvas id="scene" role="img" aria-label="Animated bakery floor showing bakers, ovens, equipment and loaves"></canvas></div>
+      <div class="legend small" id="sceneLegend"></div>
+    </div>
     <div class="grid2">
       <div class="card" id="decide">
         <div class="weekhdr"><h2>Week <span id="wNo"></span> of <span id="wTot"></span>: your plan</h2></div>
-        <label>Bakers</label>
-        <div class="stepper"><button class="ghost" data-step="bakers:-1">−</button><input id="dBakers" type="number" inputmode="numeric"><button class="ghost" data-step="bakers:1">+</button><span class="small muted" id="dBakersNote"></span></div>
-        <label>Ovens</label>
-        <div class="stepper"><button class="ghost" data-step="ovens:-1">−</button><input id="dOvens" type="number" inputmode="numeric"><button class="ghost" data-step="ovens:1">+</button><span class="small muted" id="dOvensNote"></span></div>
+        <label>👩‍🍳 Bakers</label>
+        <div class="stepper"><button class="ghost" data-step="bakers:-1" aria-label="fewer bakers">−</button><input id="dBakers" type="number" inputmode="numeric"><button class="ghost" data-step="bakers:1" aria-label="more bakers">+</button><span class="small muted" id="dBakersNote"></span></div>
+        <label>🔥 Ovens</label>
+        <div class="stepper"><button class="ghost" data-step="ovens:-1" aria-label="fewer ovens">−</button><input id="dOvens" type="number" inputmode="numeric"><button class="ghost" data-step="ovens:1" aria-label="more ovens">+</button><span class="small muted" id="dOvensNote"></span></div>
         <label>Equipment &amp; programs</label>
-        <label class="opt" id="oMixer"><input type="checkbox" id="dMixer"><div><b>Lease a dough mixer</b><span id="tMixer"></span></div></label>
-        <label class="opt" id="oRobot"><input type="checkbox" id="dRobot"><div><b>Lease a packaging robot</b><span id="tRobot"></span></div></label>
-        <label class="opt" id="oTrain"><input type="checkbox" id="dTrain"><div><b>Run a training program</b><span id="tTrain"></span></div></label>
+        <div class="opts">
+          <label class="opt" id="oMixer"><input type="checkbox" id="dMixer"><span class="ic">🥣</span><div><b>Dough mixer</b><span id="tMixer"></span></div></label>
+          <label class="opt" id="oRobot"><input type="checkbox" id="dRobot"><span class="ic">🤖</span><div><b>Packaging robot</b><span id="tRobot"></span></div></label>
+          <label class="opt" id="oTrain"><input type="checkbox" id="dTrain"><span class="ic">🎓</span><div><b>Training program</b><span id="tTrain"></span></div></label>
+        </div>
         <p class="small" style="margin:12px 0 4px">Planned spending this week, not counting materials: <b id="dCost"></b></p>
-        <button id="btnBake" class="full">Bake this week 🍞</button>
+        <button id="btnBake" class="full" style="font-size:17px;padding:12px">Bake this week 🍞</button>
         <div class="err" id="playErr"></div>
       </div>
 
       <div class="card" id="result">
-        <div class="weekhdr"><h2 id="rTitle">Results</h2><span class="small muted" id="rShock"></span></div>
+        <div class="weekhdr"><h2 id="rTitle">Results</h2><span class="chip" id="rShock"></span></div>
         <p id="rOut" style="margin:4px 0 10px"></p>
-        <table id="rTable"></table>
+        <div class="gauges" id="gauges"></div>
+        <details id="rDetails" open><summary class="small" style="cursor:pointer;font-weight:600">🧾 This week's receipt</summary>
+          <div class="receipt" style="margin-top:6px"><table id="rTable"></table></div></details>
         <div id="quizWrap">
-          <p class="small" style="margin:12px 0 0"><b>Your turn:</b> work out this week's productivity. You have 3 tries for each.</p>
+          <p class="small" style="margin:12px 0 0"><b>Your turn:</b> work out this week's productivity to reveal the meters. You have 3 tries for each.</p>
           <div class="quiz">
             <div class="qbox" id="qLP"><label for="aLP">Labor productivity (revenue ÷ labor $, 2 decimals)</label><input id="aLP" inputmode="decimal" autocomplete="off"><div class="small" id="fLP"></div></div>
             <div class="qbox" id="qMFP"><label for="aMFP">Multifactor productivity (revenue ÷ total input $, 3 decimals)</label><input id="aMFP" inputmode="decimal" autocomplete="off"><div class="small" id="fMFP"></div></div>
@@ -131,7 +197,7 @@
 
   <!-- 4. Reflect -->
   <section id="sReflect" class="card hidden" style="max-width:640px;margin:20px auto">
-    <h2>Before you see the results</h2>
+    <h2>🧁 Before you see the results</h2>
     <p>In one or two sentences: <b>what did you do to raise your bonus measure, and what happened to the other productivity measure and to profit?</b></p>
     <textarea id="refl" rows="4" maxlength="1500"></textarea>
     <button id="btnFinish" class="full" style="margin-top:12px">Finish and see results</button>
@@ -140,7 +206,9 @@
 
   <!-- 5. Done -->
   <section id="sDone" class="hidden">
-    <div class="card"><h2>Your results</h2><div class="kpis" id="kpis"></div><div class="goal small" id="reveal"></div></div>
+    <div class="card"><div class="heroSlot"></div><div class="done-hero"><div class="big pop">🥖🎉🥐</div><h2 style="margin-top:6px">Your results</h2></div>
+      <div class="gauges" id="doneGauges" style="max-width:520px;margin:6px auto 14px"></div>
+      <div class="kpis" id="kpis"></div><div class="goal small" id="reveal"></div></div>
     <div class="card"><h3>Leaderboard: managers with your bonus measure</h3><div class="scroll"><table id="lb"></table></div>
       <button class="ghost sm" id="btnLb" style="margin-top:10px">Refresh</button></div>
   </section>
@@ -150,9 +218,73 @@
 const $ = POM.$;
 const P0 = PROD.DEFAULTS;
 POM.setup({ game: "productivity", defaults: P0, bots: demoBots });
-let S = null, P = null, SH = null, rows = [], cur = null, startT = 0, chart = null;
+let S = null, P = null, SH = null, rows = [], cur = null, startT = 0, chart = null, scene = null, speed = 1;
+const GR = { lp: [0, 4], mfp: [0.5, 1.5] };
+const HERO = `<svg class="hero" viewBox="0 0 600 190" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Golden Eagle Bakery storefront on a sunny morning">
+  <defs><linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e6f7ff"/></linearGradient>
+  <pattern id="hAw" width="40" height="30" patternUnits="userSpaceOnUse"><rect width="20" height="30" fill="#f48fa6"/><rect x="20" width="20" height="30" fill="#fff6ea"/></pattern></defs>
+  <rect x="-1000" width="2600" height="190" fill="url(#hSky)"/>
+  <circle cx="535" cy="42" r="40" fill="#ffd54d" opacity=".3"/><circle cx="535" cy="42" r="26" fill="#ffd54d"/>
+  <g fill="#fff"><ellipse cx="70" cy="40" rx="30" ry="12"/><ellipse cx="95" cy="32" rx="22" ry="12"/><ellipse cx="420" cy="26" rx="26" ry="9"/><ellipse cx="440" cy="20" rx="16" ry="9"/></g>
+  <rect x="-1000" y="166" width="2600" height="24" fill="#f4d9b6"/><rect x="-1000" y="166" width="2600" height="3" fill="#e3bf93"/><text x="-90" y="168" font-size="30">🌳</text><text x="650" y="168" font-size="30">🌳</text>
+  <rect x="120" y="42" width="360" height="126" fill="#ffe4c2"/><rect x="110" y="34" width="380" height="12" rx="4" fill="#c98b52"/>
+  <rect x="198" y="50" width="204" height="28" rx="14" fill="#fff" stroke="#c98b52" stroke-width="3"/>
+  <text x="300" y="69" text-anchor="middle" font-family="Fredoka,Inter,sans-serif" font-weight="700" font-size="15" fill="#4a2e1f">GOLDEN EAGLE BAKERY</text>
+  <rect x="128" y="84" width="344" height="20" fill="url(#hAw)"/>
+  <g>${Array.from({ length: 18 }, (_, i) => `<circle cx="${138 + i * 19.2}" cy="104" r="9.6" fill="${i % 2 ? "#fff6ea" : "#f48fa6"}"/>`).join("")}</g>
+  <rect x="148" y="118" width="186" height="46" rx="4" fill="#d8f3ff" stroke="#fff" stroke-width="5"/>
+  <rect x="152" y="140" width="178" height="3" fill="#c98b52"/>
+  <text x="241" y="137" text-anchor="middle" font-size="17">🍞🥐🥖🍞🥐</text><text x="241" y="161" text-anchor="middle" font-size="15">🧁🍩🥨🧁🍩</text>
+  <rect x="362" y="114" width="62" height="54" rx="5" fill="#9fd8c4" stroke="#fff" stroke-width="4"/><rect x="374" y="122" width="38" height="20" rx="3" fill="#e6f7ff"/><circle cx="414" cy="145" r="3" fill="#4a2e1f"/>
+  <text x="393" y="161" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" font-size="8" fill="#2a5c4c">OPEN</text>
+  <rect x="436" y="146" width="22" height="20" rx="3" fill="#e07a4f"/><circle cx="447" cy="140" r="11" fill="#5fbf7f"/><circle cx="440" cy="134" r="7" fill="#7fd39a"/>
+  <rect x="96" y="146" width="22" height="20" rx="3" fill="#e07a4f"/><circle cx="107" cy="140" r="11" fill="#5fbf7f"/><circle cx="114" cy="133" r="7" fill="#7fd39a"/>
+</svg>`;
+function ensureScene() {
+  if (!scene && window.BakeryScene) scene = BakeryScene($("scene"), P);
+  return scene;
+}
+function gaugeSvg(k, val, prev) {
+  const [lo, hi] = GR[k], fr = (v) => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  const pt = (f) => `${(100 - 80 * Math.cos(Math.PI * f)).toFixed(1)} ${(100 - 80 * Math.sin(Math.PI * f)).toFixed(1)}`;
+  const band = (a, b, c) => `<path d="M ${pt(a)} A 80 80 0 0 1 ${pt(b)}" stroke="${c}" stroke-width="20" fill="none"/>`;
+  const ang = (v) => -90 + 180 * fr(v);
+  return `<svg viewBox="0 0 200 118" aria-hidden="true">${band(0, .35, "#ffc9d3")}${band(.35, .66, "#ffe39a")}${band(.66, 1, "#b9ebd6")}
+    ${[0, .25, .5, .75, 1].map((f) => `<circle cx="${pt(f).split(" ")[0]}" cy="${pt(f).split(" ")[1]}" r="2.2" fill="#fff"/>`).join("")}
+    <text x="20" y="116" font-size="11" text-anchor="middle" fill="#75553f">${lo.toFixed(1)}</text><text x="180" y="116" font-size="11" text-anchor="middle" fill="#75553f">${hi.toFixed(1)}</text>
+    ${prev != null ? `<g style="transform:rotate(${ang(prev)}deg);transform-origin:100px 100px"><line x1="100" y1="100" x2="100" y2="30" stroke="#b9a08c" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/></g>` : ""}
+    <g class="needle" data-to="${val == null ? "" : ang(val)}" style="transform:rotate(${prev != null ? ang(prev) : -90}deg)">
+      <line x1="100" y1="100" x2="100" y2="26" stroke="${val == null ? "#cdb7a3" : "#3d2618"}" stroke-width="5" stroke-linecap="round"/></g>
+    <circle cx="100" cy="100" r="9" fill="#a9501a"/><circle cx="100" cy="100" r="3.5" fill="#fff"/></svg>`;
+}
+// items: [{k, val (null = hidden), prev, label, sub}]
+function renderGauges(el, items) {
+  const m = metric().key;
+  el.innerHTML = items.map((it) => { const dec = it.k === "lp" ? 2 : 3, d = it.val != null && it.prev != null ? it.val - it.prev : null;
+    return `<div class="gauge ${it.k === m ? "bonus" : ""}">${it.k === m ? `<span class="rib">⭐ Your bonus</span>` : ""}
+      <div class="gk">${it.label}</div>${gaugeSvg(it.k, it.val, it.prev)}
+      <div class="gv" data-v="${it.val == null ? "" : it.val}" data-dec="${dec}">${it.val == null ? "?" : (it.prev != null ? it.prev : it.val).toFixed(dec)}</div>
+      <div class="gd small">${it.val == null ? `<span class="muted">${it.hint || "Solve below to reveal"}</span>` :
+        d == null ? (it.sub || "") : `<span class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(dec)}</span> <span class="muted">${it.sub || "vs last week"}</span>`}</div></div>`; }).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    el.querySelectorAll(".needle").forEach((n) => { if (n.dataset.to !== "") n.style.transform = `rotate(${n.dataset.to}deg)`; });
+    el.querySelectorAll(".gv").forEach((v) => { if (v.dataset.v === "") return; const to = +v.dataset.v, dec = +v.dataset.dec, from = parseFloat(v.textContent) || 0, t0 = performance.now();
+      const step = (now) => { const f = Math.min(1, (now - t0) / 1100), e = 1 - Math.pow(1 - f, 3); v.textContent = (from + (to - from) * e).toFixed(dec); if (f < 1 && v.isConnected) requestAnimationFrame(step); };
+      requestAnimationFrame(step); });
+  }));
+}
+function legend(d, r) {
+  const chips = [`👩‍🍳 ${d.bakers} baker${d.bakers === 1 ? "" : "s"}`, `🔥 ${d.ovens} oven${d.ovens === 1 ? "" : "s"} · max ${POM.fmt(d.ovens * P.oven_cap)} loaves`];
+  if (d.mixer) chips.push("🥣 mixer"); if (d.robot) chips.push("🤖 robot"); if (d.trained || d.training) chips.push("🎓 trained");
+  chips.push(`🍞 one loaf icon = ${scene ? scene.UNIT : 100} loaves`);
+  if (r && r.oven_limited) chips.push(`<span style="color:#9c2416">⚠ ovens were the bottleneck</span>`);
+  $("sceneLegend").innerHTML = chips.map((c) => `<span class="chip">${c}</span>`).join("");
+}
 
-function show(id) { ["sJoin","sBrief","sPlay","sReflect","sDone"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); }
+function show(id) {
+  ["sJoin","sBrief","sPlay","sReflect","sDone"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0);
+  if (scene) { if (id === "sPlay") scene.start(); else scene.stop(); }
+}
 function metric() { return PROD.METRIC[S.condition] || PROD.METRIC.mfp; }
 function goalHtml() {
   const m = metric();
@@ -218,6 +350,7 @@ function refreshDecision() {
   const fixed = d.bakers * P.hours * P.wage + d.ovens * (P.oven_capital + P.oven_energy) +
     (d.mixer ? P.mixer_lease + P.mixer_energy : 0) + (d.robot ? P.robot_lease + P.robot_energy : 0) + (d.training ? P.training_cost : 0);
   $("dCost").textContent = POM.money(fixed);
+  if (!$("dBakers").disabled && ensureScene()) { scene.setPlan({ ...d, bakers: clamp(d.bakers, 1, P.max_bakers), ovens: clamp(d.ovens, 1, P.max_ovens) }, trainedBefore(rows.length)); legend({ ...d, trained: trainedBefore(rows.length) }); }
   $("dBakersNote").textContent = `${d.bakers * P.hours} labor-hours`;
   $("dOvensNote").textContent = `capacity ${POM.fmt(d.ovens * P.oven_cap)} loaves`;
   ["Mixer","Robot","Train"].forEach(k => $("o" + k).classList.toggle("on", $("d" + (k === "Train" ? "Train" : k)).checked));
@@ -236,11 +369,11 @@ function play(atQuiz) {
   $("pGoal").innerHTML = goalHtml(); $("wTot").textContent = P.weeks;
   $("tMixer").textContent = `${POM.money(P.mixer_lease + P.mixer_energy)}/week; bakers +${Math.round((P.mixer_mult - 1) * 100)}% faster`;
   $("tRobot").textContent = `${POM.money(P.robot_lease + P.robot_energy)}/week; bakers +${Math.round((P.robot_mult - 1) * 100)}% faster`;
-  renderHistory();
-  if (atQuiz) { $("wNo").textContent = rows.length; setDecision(cur); lockDecision(true); renderResult(); return; }
-  $("wNo").textContent = rows.length + 1;
+  renderHistory(); ensureScene(); scene.start(); $("animCtl").style.visibility = "hidden";
+  if (atQuiz) { $("wNo").textContent = rows.length; setDecision(cur); lockDecision(true); renderResult(); scene.showDone(cur); legend(cur, cur); $("sceneTitle").textContent = `Week ${cur.week}: done!`; return; }
+  $("wNo").textContent = rows.length + 1; $("sceneTitle").textContent = `Week ${rows.length + 1}: getting ready`;
   const prev = rows[rows.length - 1] || PROD.BASELINE;
-  setDecision(prev); lockDecision(false);
+  lockDecision(false); setDecision(prev);
   $("result").classList.add("hidden"); startT = performance.now();
 }
 function lockDecision(on) {
@@ -256,23 +389,41 @@ async function bake() {
   const r = { week: n, ...w, lp: +w.lp.toFixed(4), mfp: +w.mfp.toFixed(6), ms: Math.round(performance.now() - startT),
               lp_tries: 0, lp_ok: false, mfp_tries: 0, mfp_ok: false };
   $("btnBake").disabled = true;
-  try { await POM.log(S, n, "week", r); rows.push(r); cur = r; lockDecision(true); renderResult(); }
+  try { await POM.log(S, n, "week", r); rows.push(r); cur = r; lockDecision(true); renderResult(); animateWeek(r); }
   catch (e) { $("playErr").textContent = e.message; $("btnBake").disabled = false; }
+}
+function animateWeek(r) {
+  $("sceneTitle").textContent = `Week ${r.week}: baking…`; $("animCtl").style.visibility = "visible"; legend(r, null);
+  const narrow = window.innerWidth < 820;
+  $("sceneCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  const t0 = performance.now(); let skipped = false;
+  $("btnSkip").onclick = () => { skipped = true; scene.skip(); };
+  scene.setSpeed(speed);
+  scene.playWeek(r, () => {
+    $("animCtl").style.visibility = "hidden"; $("sceneTitle").textContent = `Week ${r.week}: done!`; legend(r, r);
+    if (cur === r) { r.anim_skipped = skipped; r.anim_ms = Math.round(performance.now() - t0); }
+    if (cur === r && !quizDone(r)) setTimeout(() => $(narrow ? "result" : "decide").scrollIntoView({ behavior: "smooth", block: "start" }), 700);
+  });
+}
+function prevRow(r) { return r.week > 1 ? rows[r.week - 2] : PROD.week(P, PROD.BASELINE, false, 1); }
+function weekGauges() {
+  const r = cur, p = prevRow(r), show = quizDone(r);
+  renderGauges($("gauges"), [{ k: "lp", label: "Labor productivity", val: show ? r.lp : null, prev: p.lp, sub: r.week > 1 ? "vs last week" : "vs before you" },
+                             { k: "mfp", label: "Multifactor productivity", val: show ? r.mfp : null, prev: p.mfp, sub: r.week > 1 ? "vs last week" : "vs before you" }]);
 }
 function renderResult() {
   const r = cur;
   $("result").classList.remove("hidden");
   $("rTitle").textContent = `Week ${r.week} results`;
-  $("rShock").textContent = `Kitchen efficiency this week: ${Math.round(r.shock * 100)}%`;
-  $("rOut").innerHTML = `You baked <b>${POM.fmt(r.out)} loaves</b>.` + (r.oven_limited ? ` <span class="small" style="color:var(--bad)">Your ovens were the bottleneck: the bakers could have made more.</span>` : "");
+  $("rShock").textContent = `${r.shock >= 1 ? "☀️" : "🌥️"} Kitchen efficiency ${Math.round(r.shock * 100)}%`;
+  $("rOut").innerHTML = `You baked <b>${POM.fmt(r.out)} loaves</b> 🍞` + (r.oven_limited ? `<br><span class="bottleneck">⚠ Your ovens were the bottleneck: the bakers could have made more.</span>` : "");
   $("rTable").innerHTML = inputsTable(r, false);
   $("aLP").value = ""; $("aMFP").value = "";
-  updateQuiz();
-  if (window.innerWidth < 820) $("result").scrollIntoView({ behavior: "smooth" });
+  updateQuiz(true);
 }
 function qState(k) { const ok = cur[k + "_ok"], t = cur[k + "_tries"]; return ok ? "ok" : t >= 3 ? "out" : "open"; }
-function updateQuiz() {
-  const r = cur;
+function updateQuiz(first) {
+  const r = cur, was = $("btnNext").classList.contains("hidden");
   if (!P.quiz) { $("quizWrap").classList.add("hidden"); }
   [["lp", "LP", 2], ["mfp", "MFP", 3]].forEach(([k, K, dec]) => {
     const s = qState(k), box = $("q" + K), inp = $("a" + K);
@@ -294,7 +445,8 @@ function updateQuiz() {
       Multifactor productivity = ${POM.money(r.revenue, 2)} ÷ ${POM.money(r.total, 2)} = <b>${r.mfp.toFixed(3)}</b> (revenue per $ of input)<br>
       Profit = ${POM.money(r.revenue, 2)} − ${POM.money(r.total, 2)} = <b>${POM.money(r.profit)}</b></div>`;
     renderHistory();
-  } else $("answers").classList.add("hidden");
+    if (first || was) weekGauges();
+  } else { $("answers").classList.add("hidden"); if (first) weekGauges(); }
 }
 async function check() {
   $("resErr").textContent = "";
@@ -320,8 +472,8 @@ function renderHistory() {
   const base = PROD.week(P, PROD.BASELINE, false, 1);
   const labels = ["Before"].concat(done.map(r => "W" + r.week));
   const data = { labels, datasets: [
-    { label: "Labor productivity (left)", data: [base.lp].concat(done.map(r => r.lp)), borderColor: "#00533e", backgroundColor: "#00533e", yAxisID: "y", borderWidth: m === "lp" ? 3 : 1.5 },
-    { label: "Multifactor productivity (right)", data: [base.mfp].concat(done.map(r => r.mfp)), borderColor: "#d08a00", backgroundColor: "#d08a00", yAxisID: "y1", borderWidth: m === "mfp" ? 3 : 1.5 }] };
+    { label: "Labor productivity (left)", data: [base.lp].concat(done.map(r => r.lp)), borderColor: "#a9501a", backgroundColor: "#a9501a", yAxisID: "y", borderWidth: m === "lp" ? 4 : 2, pointRadius: m === "lp" ? 5 : 3, tension: .25 },
+    { label: "Multifactor productivity (right)", data: [base.mfp].concat(done.map(r => r.mfp)), borderColor: "#23805f", backgroundColor: "#23805f", yAxisID: "y1", borderWidth: m === "mfp" ? 4 : 2, pointRadius: m === "mfp" ? 5 : 3, borderDash: [6, 4], tension: .25 }] };
   if (chart) { chart.data = data; chart.update(); return; }
   chart = new Chart($("chart"), { type: "line", data, options: { maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: "bottom" } },
@@ -348,7 +500,11 @@ async function done() {
   const other = S.condition === "labor" ? "multifactor productivity" : "labor productivity";
   $("reveal").innerHTML = `Your bonus was based on <b>${m.name.toLowerCase()}</b>. Some of your classmates were paid on <b>${other}</b> instead. ` +
     `Did the two groups run their bakeries differently? Which measure tells the owners more about how well the bakery is run? We'll compare in class.`;
-  show("sDone"); await leaderboard();
+  show("sDone");
+  const b0 = PROD.week(P, PROD.BASELINE, false, 1);
+  renderGauges($("doneGauges"), [{ k: "lp", label: "Avg labor productivity", val: s.avg_lp, prev: b0.lp, sub: "vs before you" },
+                                 { k: "mfp", label: "Avg multifactor productivity", val: s.avg_mfp, prev: b0.mfp, sub: "vs before you" }]);
+  await leaderboard();
 }
 async function leaderboard() {
   try {
@@ -374,7 +530,9 @@ document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click"
 ["dMixer", "dRobot", "dTrain"].forEach(id => $(id).addEventListener("change", refreshDecision));
 $("btnJoin").onclick = doJoin; $("nick").addEventListener("keydown", e => { if (e.key === "Enter") doJoin(); });
 $("btnStart").onclick = () => play(false);
-$("btnBake").onclick = bake; $("btnCheck").onclick = check; $("btnNext").onclick = next;
+$("btnBake").onclick = bake;
+$("btnSpeed").onclick = () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; $("btnSpeed").textContent = `Speed ${speed}×`; if (scene) scene.setSpeed(speed); };
+document.querySelectorAll(".heroSlot").forEach((h) => h.innerHTML = HERO); $("btnCheck").onclick = check; $("btnNext").onclick = next;
 ["aLP", "aMFP"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") check(); }));
 $("btnFinish").onclick = finish; $("btnLb").onclick = leaderboard;
 $("demoReset").onclick = (e) => { e.preventDefault(); POM.forget(); location.reload(); };

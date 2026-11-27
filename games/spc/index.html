@@ -3,29 +3,56 @@
 <head>
 <meta charset="utf-8">
 <script>/* auto-refresh when a newer version is published */
-(function(){var V="14";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
+(function(){var V="15";fetch("../../version.txt?"+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(v){v=v.trim();if(v&&v!==V){var k="pom_reload_"+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}location.reload()}}).catch(function(){})})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Control Chart Detective — POM Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../pom.css?v=14">
-<script src="../../vendor/supabase.js?v=14"></script>
-<script src="../../vendor/chart.umd.min.js?v=14"></script>
-<script src="../../config.js?v=14"></script>
-<script src="../../pom.js?v=14"></script>
-<script src="../../pom-game.js?v=14"></script>
-<script src="model.js?v=14"></script>
+<link rel="stylesheet" href="../../pom.css?v=15">
+<script src="../../vendor/supabase.js?v=15"></script>
+<script src="../../vendor/chart.umd.min.js?v=15"></script>
+<script src="../../config.js?v=15"></script>
+<script src="../../pom.js?v=15"></script>
+<script src="../../pom-game.js?v=15"></script>
+<script src="model.js?v=15"></script>
+<script src="scene.js?v=15"></script>
 <style>
-  .verdict{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-  .verdict button.sel{outline:3px solid var(--gold)}
-  .fb{padding:10px 14px;border-radius:8px;margin-top:10px}
-  .fb.good{background:#eef8f1;border:1px solid var(--good)} .fb.bad{background:#fbeceb;border:1px solid var(--bad)}
+  :root{--orange:#ff9f1c;--mango:#ffbe0b;--straw:#ff4f7b;--lime:#57c84d;--skyb:#49c6ff;--deep:#c2410c;--ink2:#3a1f00}
+  body{background:#fffaf0 linear-gradient(180deg,#e6f8ff 0,#fffaf0 320px) no-repeat}
+  .topbar{background:linear-gradient(90deg,#ffbe0b,#ff9f1c);border-bottom:4px solid var(--straw)}
+  .topbar .brand,.topbar .who{color:var(--ink2)}.topbar .brand small{opacity:.85}
+  .card{border:1px solid #ffe2b8;border-radius:18px;box-shadow:0 6px 18px rgba(255,159,28,.13)}
+  .card h2{color:#9a3412}.card h3{color:#b45309}
+  button{background:var(--deep);border-radius:999px}button:hover{background:#9a3412}
+  button.gold{background:var(--mango);color:var(--ink2)}button.gold:hover{background:#ffab00}
+  button.ghost{background:#fff;color:var(--ink2);border:2px solid #ffd59a}button.ghost:hover{background:#fff6e5}
+  .goal{border-left-color:var(--lime);background:#eefbe9}
+  .kpi{border-color:#ffe2b8;border-radius:14px}.kpi .v{color:var(--deep)}
+  .hero{position:relative;border-radius:18px;overflow:hidden;margin-bottom:16px;padding:18px 20px;color:var(--ink2);border:1px solid #ffd59a;
+    background:radial-gradient(circle at calc(100% - 50px) 40px,#ffe14d 0 22px,#fff3a8 23px 32px,transparent 33px),linear-gradient(180deg,#9fe0ff 0,#e6f8ff 62%,#fff1d0 62%)}
+  .hero .t{font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:700;color:#9a3412;padding-right:70px}
+  .hero .s{font-size:14px;max-width:620px}
+  .hero .fr{font-size:22px;letter-spacing:4px}
+  .verdict{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .verdict button{font-size:16px;padding:12px 20px}
+  #vIn.sel{background:#e5f8df;border-color:var(--lime);outline:3px solid var(--lime)}#vOut.sel{background:#ffe3ea;border-color:var(--straw);outline:3px solid var(--straw)}
+  .fb{padding:12px 14px;border-radius:14px;margin-top:10px;animation:pop .4s ease}
+  .fb.good{background:#eefbe9;border:2px solid var(--lime)} .fb.bad{background:#ffeef2;border:2px solid var(--straw)}
+  @keyframes pop{0%{transform:scale(.94);opacity:0}100%{transform:none;opacity:1}}
+  canvas#line{width:100%;display:block;border-radius:14px;border:2px solid #ffd59a}
+  .ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.ctrls button{padding:6px 14px;font-size:13px}
+  .case{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .stamp{display:inline-block;transform:rotate(-4deg);border:3px solid currentColor;border-radius:8px;padding:2px 10px;font-weight:800;letter-spacing:1px;font-size:14px}
+  .stamp.good{color:#2f8a26}.stamp.bad{color:#d6204e}
+  .dots{display:flex;gap:5px;flex-wrap:wrap}.dots span{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #ffd59a}
+  .dots span.ok{background:var(--lime);border-color:#3f9e36}.dots span.no{background:var(--straw);border-color:#c81d4a}.dots span.now{background:var(--mango);border-color:#e09a00}
+  .droptag{font-size:12px;color:#7a5a2a;margin:0 0 4px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
-let X, G, answers, cx, cr;
+let X, G, answers, cx, cr, scene;
 const f2 = (x) => Number(x).toFixed(2);
 
 POMGame.start({
@@ -40,6 +67,7 @@ POMGame.start({
 });
 
 function route() {
+  leave();
   if (X.P.quiz && !X.ev("limits").length) return limits();
   if (answers.length >= G.charts.length) return reflect();
   chart(answers.length);
@@ -48,7 +76,7 @@ function route() {
 // ---------- 1. compute the limits ----------
 function limits() {
   const L = G.L, P = X.P;
-  X.el.innerHTML = `<div class="card"><h2>Step 1: set up the control charts</h2>
+  X.el.innerHTML = hero(`Welcome, detective! Our juice line fills ${P.target} ml bottles all day. Your job: build the control charts, then review each production run and decide whether the process is in control.`) + `<div class="card"><h2>Step 1: set up the control charts</h2>
     <p>A bottling line fills ${P.target} ml bottles. Every hour, an inspector weighs <b>n = ${P.n}</b> bottles and records the sample mean and the sample range. Here are the first 20 samples, taken when the process was known to be running well:</p>
     <div class="scroll">${UI.table(["Sample", ...L.samples.map((_, i) => i + 1)], [["x̄", ...L.samples.map((s) => s.mean.toFixed(1))], ["R", ...L.samples.map((s) => s.range.toFixed(1))]])}</div>
     <p style="margin-top:12px">Average of the means <b>x̿ = ${f2(L.xbb)}</b> ml. Average range <b>R̄ = ${f2(L.rbar)}</b> ml. For n = 5, Heizer's Table S6.1 gives <b>A₂ = ${SPC.A2}</b>, <b>D₃ = ${SPC.D3}</b> and <b>D₄ = ${SPC.D4}</b>.</p>
@@ -67,51 +95,70 @@ function limits() {
 
 // ---------- 2. review each run ----------
 function lineDs(label, v, n, color, dash) { return { label, data: Array(n).fill(v), borderColor: color, borderDash: dash || [6, 4], pointRadius: 0, borderWidth: 1.5, fill: false }; }
+const PT = "#1c6fb8", PTR = "#8a4fd6", SEL = "#ffbe0b";
+const dotsHtml = (i) => `<div class="dots" aria-label="Run ${i + 1} of ${G.charts.length}">${G.charts.map((_, k) => `<span class="${k < answers.length ? (answers[k].verdict_ok ? "ok" : "no") : k === i ? "now" : ""}" title="Run ${k + 1}"></span>`).join("")}</div>`;
 function chart(i) {
-  const c = G.charts[i], L = G.L, n = c.pts.length, labels = c.pts.map((_, k) => k + 1);
-  let sel = null, verdict = null; const t0 = performance.now();
-  X.el.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Production run ${i + 1} of ${G.charts.length}</h2><span class="small muted">Click a point to mark the first sample that signals a problem.</span></div>
+  leave();
+  const c = G.charts[i], L = G.L, n = c.pts.length, labels = c.pts.map((_, k) => k + 1), P = X.P;
+  let sel = null, verdict = null, shown = 0, reveal = null, revealMs = null; const t0 = performance.now();
+  X.el.innerHTML = `<div class="card"><div class="case"><h2>🔍 Case file: production run ${i + 1} of ${G.charts.length}</h2>${dotsHtml(i)}</div>
+    <canvas id="line" aria-label="Bottling line animation: each sample of ${P.n} bottles is weighed and its mean is added to the chart"></canvas>
+    <div class="ctrls" id="ctl"><button class="ghost" id="bSpd">Speed: 1×</button><button class="ghost" id="bShow">⏩ Show full chart</button>
+      <span class="small muted" id="ctlNote">Watch the line run, or skip ahead. Choosing a verdict also shows the whole run.</span></div></div>
+    <div class="card"><div class="case"><p class="droptag">⬇ Each sample's mean lands on the x̄ chart; its range lands on the R chart.</p><span class="small muted">Click a point to mark the first sample that signals a problem.</span></div>
     <div style="height:280px"><canvas id="cX"></canvas></div><div style="height:150px;margin-top:6px"><canvas id="cR"></canvas></div>
     <div class="verdict"><button class="ghost" id="vIn">✔ In control</button><button class="ghost" id="vOut">⚠ Out of control</button></div>
     <div id="outBox" class="hidden"><label>What pattern do you see?</label><select id="pat"><option value="">Choose…</option>${Object.entries(SPC.PATTERNS).filter(([k]) => k !== "none").map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
       <p class="small">First sample that signals the problem: <b id="selPt">click a point on either chart</b></p></div>
     <button id="bSub" disabled>Submit</button><div class="err" id="eSub"></div><div id="fb"></div></div>`;
   const pick = (k) => { sel = k + 1; document.getElementById("selPt").textContent = "#" + sel; paint(); ready(); };
-  const ptColors = (arr) => arr.map((p, k) => k + 1 === sel ? "#f2b632" : "#00533e");
+  // every point gets the same color (no automatic red flags); only the student's pick is highlighted
+  const ptColors = (base) => c.pts.map((p, k) => k + 1 === sel ? SEL : base);
+  const ptRad = (r) => c.pts.map((p, k) => k + 1 === sel ? r + 4 : (shown < n && k === shown - 1 ? r + 3 : r));
+  const vis = (key) => c.pts.map((p, k) => k < shown ? p[key] : null);
   const opts = (yTitle) => ({ maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } }, onClick: (e, els) => { if (els.length && verdict === "out") pick(els[0].index); },
     scales: { y: { title: { display: true, text: yTitle } } } });
   cx && cx.destroy(); cr && cr.destroy();
   cx = new Chart(document.getElementById("cX"), { type: "line", data: { labels, datasets: [
-    { label: "x̄", data: c.pts.map((p) => p.mean), borderColor: "#00533e", pointRadius: 5, pointHoverRadius: 8, pointBackgroundColor: ptColors(c.pts, "mean", L.lcl, L.ucl) },
+    { label: "x̄", data: vis("mean"), borderColor: PT, pointRadius: ptRad(5), pointHoverRadius: 8, pointBackgroundColor: ptColors(PT), pointBorderColor: "#fff", pointBorderWidth: 1.5, spanGaps: false },
     lineDs("UCL", L.ucl, n, "#b23a2b"), lineDs("CL", L.xbb, n, "#5d6762", [2, 2]), lineDs("LCL", L.lcl, n, "#b23a2b")] }, options: opts("x̄ (ml)") });
   cr = new Chart(document.getElementById("cR"), { type: "line", data: { labels, datasets: [
-    { label: "R", data: c.pts.map((p) => p.range), borderColor: "#3b6fb6", pointRadius: 4, pointBackgroundColor: ptColors(c.pts, "range", -1, L.uclr) },
+    { label: "R", data: vis("range"), borderColor: PTR, pointRadius: ptRad(4), pointBackgroundColor: ptColors(PTR), pointBorderColor: "#fff", pointBorderWidth: 1.5 },
     lineDs("UCL", L.uclr, n, "#b23a2b"), lineDs("CL", L.rbar, n, "#5d6762", [2, 2])] }, options: opts("R (ml)") });
-  const paint = () => { cx.data.datasets[0].pointBackgroundColor = ptColors(c.pts, "mean", L.lcl, L.ucl); cr.data.datasets[0].pointBackgroundColor = ptColors(c.pts, "range", -1, L.uclr); cx.update(); cr.update(); };
+  const paint = () => { const a = cx.data.datasets[0], b = cr.data.datasets[0];
+    a.data = vis("mean"); b.data = vis("range"); a.pointBackgroundColor = ptColors(PT); b.pointBackgroundColor = ptColors(PTR); a.pointRadius = ptRad(5); b.pointRadius = ptRad(4); cx.update(); cr.update(); };
+  scene = LineScene(document.getElementById("line"), { pts: c.pts, n: P.n, target: P.target, sigma: P.sigma, juice: i,
+    onPoint: (k) => { shown = Math.max(shown, k + 1); paint(); },
+    onDone: () => { shown = n; if (!reveal) reveal = "auto"; revealMs = Math.round(performance.now() - t0); paint(); const ctl = document.getElementById("ctl"); if (ctl) ctl.classList.add("hidden"); } });
+  let spd = 1; document.getElementById("bSpd").onclick = () => { spd = spd === 1 ? 2 : spd === 2 ? 4 : 1; scene.speed(spd); document.getElementById("bSpd").textContent = `Speed: ${spd}×`; };
+  const showAll = (why) => { if (scene && !scene.done) { reveal = why; scene.finish(); } };
+  document.getElementById("bShow").onclick = () => showAll("skip");
   const ready = () => { document.getElementById("bSub").disabled = !(verdict === "in" || (verdict === "out" && document.getElementById("pat").value && sel)); };
-  const setV = (v) => { verdict = v; document.getElementById("vIn").classList.toggle("sel", v === "in"); document.getElementById("vOut").classList.toggle("sel", v === "out");
+  const setV = (v) => { showAll("verdict"); verdict = v; document.getElementById("vIn").classList.toggle("sel", v === "in"); document.getElementById("vOut").classList.toggle("sel", v === "out");
     document.getElementById("outBox").classList.toggle("hidden", v !== "out"); if (v === "in") { sel = null; paint(); } ready(); };
   document.getElementById("vIn").onclick = () => setV("in"); document.getElementById("vOut").onclick = () => setV("out");
   document.getElementById("pat").onchange = ready;
   document.getElementById("bSub").onclick = async () => {
     const ans = { verdict, pattern: verdict === "out" ? document.getElementById("pat").value : "none", point: verdict === "out" ? sel : null };
-    const g = SPC.grade(c, ans), row = { chart: i + 1, type: c.type, signal_at: c.signal ? c.signal.at : null, ...ans, ...g, ms: Math.round(performance.now() - t0) };
+    const g = SPC.grade(c, ans), row = { chart: i + 1, type: c.type, signal_at: c.signal ? c.signal.at : null, ...ans, ...g, ms: Math.round(performance.now() - t0), reveal, reveal_ms: revealMs };
     document.getElementById("bSub").disabled = true;
     try { await X.log(i + 1, "chart", row); answers.push(row); } catch (e) { document.getElementById("eSub").textContent = e.message; document.getElementById("bSub").disabled = false; return; }
     X.el.querySelectorAll(".verdict button, select").forEach((b) => b.disabled = true);
     const truth = c.type === "none" ? "This run was <b>in control</b>: only random (natural) variation." :
       `This run was <b>out of control</b>: ${SPC.PATTERNS[c.type].toLowerCase()}, first signaled at <b>sample #${c.signal.at}</b>${c.type === "spread" ? " on the R chart" : ""}.`;
     const msg = g.false_alarm ? "That's a <b>false alarm</b>: you would have stopped a process that was fine." : g.miss ? "That's a <b>miss</b>: the process had a problem." : g.points === 4 ? "Exactly right!" : "Right verdict." + (!g.pattern_ok ? " Check the pattern." : "") + (!g.point_ok ? " Check where it starts." : "");
-    document.getElementById("fb").innerHTML = `<div class="fb ${g.verdict_ok ? "good" : "bad"}">${msg} ${truth} <b>+${g.points}</b> points.</div>
+    const stamp = g.verdict_ok ? `<span class="stamp good">${g.points === 4 ? "CASE CLOSED ✔" : "GOOD CALL"}</span>` : `<span class="stamp bad">${g.false_alarm ? "FALSE ALARM" : "MISSED IT"}</span>`;
+    document.getElementById("fb").innerHTML = `<div class="fb ${g.verdict_ok ? "good" : "bad"}">${stamp}<div style="margin-top:8px">${msg} ${truth} <b>+${g.points}</b> points.</div>${c.signal ? `<div class="small" style="margin-top:4px">The highlighted point is where the signal starts.</div>` : ""}</div>
       <button class="gold" id="bNext" style="margin-top:10px">${i + 1 >= G.charts.length ? "Finish →" : "Next run →"}</button>`;
     if (c.signal) { sel = c.signal.at; paint(); }
     document.getElementById("bNext").onclick = () => route();
   };
 }
-
+function leave() { if (scene) { scene.stop(); scene = null; } }
+function hero(sub) { return `<div class="hero"><div class="t">🍊 Sunny Squeeze Bottling Co.</div><div class="s">${sub}</div></div>`; }
 // ---------- 3. finish ----------
 function reflect() {
-  X.el.innerHTML = `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
+  X.el.innerHTML = hero("All runs reviewed. Close the case files with a quick reflection.") + `<div class="card" style="max-width:640px;margin:20px auto"><h2>Before you see the results</h2>
     <p>Which kind of problem was hardest to spot, and why?</p><textarea id="refl" rows="4" maxlength="1500"></textarea>
     <button id="bFin" class="full" style="margin-top:12px">Finish and see results</button><div class="err" id="eFin"></div></div>`;
   document.getElementById("bFin").onclick = async () => {
