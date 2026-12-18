@@ -4,7 +4,7 @@ window.POM_CATALOG = [
   { key: "productivity", prefix: "BAKE", chapter: "Ch. 1",  topic: "Operations and Productivity", title: "Bakery Productivity Challenge", week: 1, status: "live",
     blurb: "Staff and equip a bakery, then calculate labor and multifactor productivity. Hidden twist: what you are paid on changes what you do." },
   { key: "quality", prefix: "QUAL",      chapter: "Ch. 6",  topic: "Managing Quality",            title: "Complaint Detective",           week: 1, status: "live",
-    blurb: "Sort 8 weeks of customer complaints by category, then build a check sheet, Pareto chart, p-chart and fishbone to decide what to fix first." },
+    blurb: "Sort the costs of quality, then 8 weeks of customer complaints by category; build a check sheet, Pareto chart, p-chart and fishbone to decide what to fix first." },
   { key: "spc", prefix: "SPC",          chapter: "S6",     topic: "Statistical Process Control",  title: "Control Chart Detective",       week: 1, status: "live",
     blurb: "Watch a process run and call it in or out of control. Be quick, but avoid false alarms." },
   { key: "project", prefix: "PROJ",      chapter: "Ch. 3",  topic: "Project Management",           title: "Crash the Project",             week: 2, status: "live",

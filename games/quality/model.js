@@ -132,22 +132,35 @@
     return out;
   }
 
-  // scoring: sorting 40, Pareto 20, p-chart 15, fishbone 10, decision 15 = 100
+  // scoring: cost warm-up 10, sorting 30, Pareto 20, p-chart 15, fishbone 10, decision 15 = 100
   const quizPts = (st) => Object.values(st || {}).reduce((s, q) => s + (q.ok ? [0, 5, 3, 1][q.tries] || 0 : 0), 0);
   function score(ev, P) {
     const D = data(P), weeks = ev.week || [];
     const n = weeks.reduce((s, w) => s + w.answers.length, 0);
     const pts = weeks.reduce((s, w) => s + w.answers.reduce((a, x) => a + (x.ok_type ? 1 : x.ok_cat ? 0.5 : 0), 0), 0);
-    const sort = n ? 40 * pts / n : 0;
+    const sort = n ? 30 * pts / n : 0;
+    const coq = ev.classify ? 10 * ev.classify.correct / COQ_ITEMS.length : 0;
     const par = ev.pareto ? quizPts(ev.pareto.quiz) + 5 * jacc(ev.pareto.vital || [], D.vital) : 0;
     const pch = ev.pchart ? quizPts(ev.pchart.quiz) + (same(ev.pchart.out || [], D.pc.out) ? 5 : 0) : 0;
     const fish = ev.fishbone ? 10 * ev.fishbone.correct / CAUSES.length : 0;
     const pr = ev.decision ? D.proj.find((p) => p.k === ev.decision.pick) : null;
     const dec = pr ? 15 * pr.saved / D.best : 0;
-    return { sort, par, pch, fish, dec, total: Math.round(sort + par + pch + fish + dec) };
+    return { coq, sort, par, pch, fish, dec, total: Math.round(coq + sort + par + pch + fish + dec) };
   }
   const jacc = (a, b) => { const A = new Set(a), B = new Set(b), i = [...A].filter((x) => B.has(x)).length, u = new Set([...a, ...b]).size; return u ? i / u : 0; };
   const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
-  window.QUAL = { DEFAULTS, CATS, CAT, TYPES, TYPE, BONES, CAUSES, PROJECTS, data, sample, score, jacc };
+  // warm-up: the four costs of quality (Heizer Ch. 6)
+  const COQ_ITEMS = [
+    { t: "Training workers in quality methods", c: "prevention" },
+    { t: "Testing incoming parts from suppliers", c: "appraisal" },
+    { t: "Reworking a defective unit before it ships", c: "internal" },
+    { t: "Warranty repairs and product returns", c: "external" },
+    { t: "Designing the product to be easier to assemble right", c: "prevention" },
+    { t: "Scrap from units that fail final inspection", c: "internal" },
+    { t: "Lost future sales from unhappy customers", c: "external" },
+    { t: "Wages of inspectors checking finished units", c: "appraisal" }];
+  const COQ_CATS = { prevention: "Prevention", appraisal: "Appraisal", internal: "Internal failure", external: "External failure" };
+
+  window.QUAL = { COQ_ITEMS, COQ_CATS, DEFAULTS, CATS, CAT, TYPES, TYPE, BONES, CAUSES, PROJECTS, data, sample, score, jacc };
 })();

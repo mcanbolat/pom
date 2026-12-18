@@ -9,6 +9,7 @@
     const acc = ans.length ? ans.filter((a) => a.ok_type).length / ans.length : null;
     const one = (p, k) => p.ev(k)[0];
     const par = ps.map((p) => one(p, "pareto")).filter(Boolean), pch = ps.map((p) => one(p, "pchart")).filter(Boolean);
+    const cls = ps.map((p) => one(p, "classify")).filter(Boolean);
     const fish = ps.map((p) => one(p, "fishbone")).filter(Boolean), dec = ps.map((p) => one(p, "decision")).filter(Boolean);
     const firstTry = (arr, key) => { const a = arr.filter((x) => x.quiz && x.quiz[key]); return a.length ? DK.pct(a.filter((x) => x.quiz[key].ok && x.quiz[key].tries === 1).length / a.length) : "–"; };
     // per complaint type: share filed correctly, and the most common wrong answer
@@ -17,7 +18,7 @@
       const top = Object.entries(wrong).sort((x, y) => y[1] - x[1])[0];
       return { t, n: a.length, acc: a.length ? a.filter((x) => x.ok_type).length / a.length : null, top: top ? (QUAL.TYPE[top[0]] ? QUAL.TYPE[top[0]].name : top[0]) + ` (${top[1]})` : "–" }; });
     el.innerHTML = DK.kpis([["Joined", ps.length], ["Finished", fin.length], ["Median score", DK.f(DK.median(fin.map((p) => p.summary.score)), 0) + " / 100"],
-        ["Complaints filed correctly", DK.pct(acc)], ["Picked the wheel project", dec.length ? DK.pct(dec.filter((d) => d.pick === "wheels").length / dec.length) : "–"]]) +
+        ["Complaints filed correctly", DK.pct(acc)], ["Cost warm-up: avg correct", cls.length ? DK.f(DK.mean(cls.map((c) => c.correct)), 1) + " / 8" : "–"], ["Picked the wheel project", dec.length ? DK.pct(dec.filter((d) => d.pick === "wheels").length / dec.length) : "–"]]) +
       `<div class="grid2">${DK.card("The class data: Pareto chart (same for every student)", DK.canvas("c1", 300))}${DK.card("p-chart: weekly complaint rate", DK.canvas("c2", 300) +
         `<p class="small muted">p̄ = ${(D.pc.pbar * 100).toFixed(2)}%, UCL = ${(D.pc.ucl * 100).toFixed(2)}%, n̄ = ${D.pc.nbar.toFixed(0)}. Out of control: week ${D.pc.out.join(", ") || "none"}.</p>`)}</div>
        <div class="grid2">${DK.card("Sorting: % filed exactly right, by complaint type", DK.canvas("c3", 320))}
@@ -31,6 +32,7 @@
           ["Found the out-of-control week exactly", pch.length ? DK.pct(pch.filter((x) => (x.out || []).length === D.pc.out.length && D.pc.out.every((w) => x.out.includes(w))).length / pch.length) : "–"],
           ["Fishbone: average causes placed right (of 6)", fish.length ? DK.f(DK.mean(fish.map((f) => f.correct)), 1) : "–"]]))}</div>
        <div class="card"><h3>Debrief</h3><ol class="small" style="margin:0;padding-left:18px">
+        <li><b>Costs of quality.</b> Complaints are external failures, the most expensive bin. By the time a customer complains, the cost is already paid.</li>
         <li><b>Check sheet.</b> ${D.N} complaints from ${D.orders.toLocaleString()} orders, turned into counts by type and week. Sorting is the hard part: ask which pairs students mixed up (e.g. “Damaged in shipping” vs “Gift box crushed”).</li>
         <li><b>Pareto.</b> ${D.vital.length} of ${D.pareto.length} types make up ${(D.pareto[D.vital.length - 1].cum * 100).toFixed(0)}% of complaints. The #1 bar is “${QUAL.TYPE[D.pareto[0].id].name}.”</li>
         <li><b>p-chart and stratification.</b> Week ${P.spike_week} is above the UCL: a trial courier (assignable cause), dropped after one week. Without that week, “${QUAL.TYPE.wheels.name}” leads every week. Lesson: check whether the tallest Pareto bar is chronic or a one-off before acting.</li>
@@ -38,6 +40,9 @@
         <li><b>Decision.</b> The wheel project avoids ${D.proj.find((p) => p.k === "wheels").saved.toFixed(1)} complaints a week, the courier project only ${D.proj.find((p) => p.k === "late").saved.toFixed(1)}. Link to TQM, PDCA, and Juran's “vital few.”</li></ol></div>
        <div class="grid2">${DK.card("Reflections", `<div class="small" style="max-height:340px;overflow:auto">${DK.reflections(ps)}</div>`)}${DK.card("Leaderboard", DK.leaderboard(ps, "Score", (v) => v))}</div>`;
     const $ = (id) => el.querySelector("#" + id);
+    DK.chart($("c0"), { type: "bar", data: { labels: QUAL.COQ_ITEMS.map((it) => it.t.length > 34 ? it.t.slice(0, 32) + "…" : it.t),
+      datasets: [{ label: "% correct", data: QUAL.COQ_ITEMS.map((it, i) => cls.length ? cls.filter((c) => c.answers[i] === it.c).length / cls.length * 100 : null), backgroundColor: "#00533e" }] },
+      options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } } });
     DK.chart($("c1"), { data: { labels: D.pareto.map((x) => QUAL.TYPE[x.id].name), datasets: [
       { type: "bar", label: "Complaints", data: D.pareto.map((x) => x.n), backgroundColor: D.pareto.map((x) => CC[QUAL.TYPE[x.id].cat]), yAxisID: "y", order: 2 },
       { type: "line", label: "Cumulative %", data: D.pareto.map((x) => +(x.cum * 100).toFixed(1)), borderColor: "#18201d", yAxisID: "y1", order: 1 }] },
@@ -59,6 +64,9 @@
     const conf = { transit: "crushed", crushed: "transit", battery: "missing", hold: "rude", promo: "double", wrong: "late" };
     players.forEach((p, i) => {
       const skill = 0.55 + (i % 5) * 0.1, r = POM.rng(1000 + i), ev = { week: [] };
+      const ca = {}; QUAL.COQ_ITEMS.forEach((it, k) => ca[k] = r() < .7 ? it.c : "appraisal");
+      ev.classify = { correct: QUAL.COQ_ITEMS.filter((it, k) => ca[k] === it.c).length, n: 8, answers: ca };
+      events.push({ player_id: p.id, round: 0, kind: "classify", data: ev.classify });
       for (let w = 1; w <= P.weeks; w++) {
         const answers = QUAL.sample(P, w).map((c) => { const right = r() < skill; const tp = right ? c.id : (conf[c.id] || QUAL.TYPES[Math.floor(r() * QUAL.TYPES.length)].id);
           return { id: c.id, cat_pick: QUAL.TYPE[tp].cat, type_pick: tp, ok_cat: QUAL.TYPE[tp].cat === c.cat, ok_type: tp === c.id }; });
